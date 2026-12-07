@@ -178,12 +178,21 @@ export async function meApi<T = any>(path: string, body?: unknown, method?: stri
 }
 
 export async function meLabelPdf(id: string) {
-  const response = await meResponse(`/me/imprimir/pdf/${encodeURIComponent(id)}`, undefined, "GET", "application/pdf, application/json");
+  const orderId = encodeURIComponent(id);
+  const direct = await meResponse(`/me/imprimir/pdf/${orderId}`, undefined, "GET", "application/pdf, application/json")
+    .then(readLabelPdf).catch(() => null);
+  if (direct) return direct;
+
+  const order = await meResponse(`/me/orders/${orderId}`, undefined, "GET");
+  return readLabelPdf(order);
+}
+
+async function readLabelPdf(response: Response) {
   const body = Buffer.from(await response.arrayBuffer());
   if (body.subarray(0, 5).toString() === "%PDF-") return body.toString("base64");
 
   const data = await new Response(body).json().catch(() => null);
-  const file = typeof data === "string" ? data : data?.pdf ?? data?.url;
+  const file = typeof data === "string" ? data : data?.pdf ?? data?.url ?? data?.data?.pdf ?? data?.data?.url;
   if (typeof file === "string") {
     const encoded = file.replace(/^data:application\/pdf;base64,/, "");
     if (encoded.startsWith("JVBERi0")) return encoded;
@@ -199,5 +208,5 @@ export async function meLabelPdf(id: string) {
     }
   }
 
-  throw new Error("O Melhor Envio não disponibilizou o PDF desta etiqueta.");
+  return null;
 }

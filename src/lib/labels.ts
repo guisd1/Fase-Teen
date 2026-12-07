@@ -149,7 +149,14 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
 export async function printLabel(orderId: number) {
   const order = await loadOrder(orderId);
   if (!order.label || !["generated", "posted", "delivered"].includes(order.label.status)) throw new Error("A etiqueta ainda não foi gerada.");
-  return meLabelPdf(order.label.id);
+  const id = order.label.id;
+  const pdf = await meLabelPdf(id).catch(() => null);
+  if (pdf) return { pdf };
+
+  const print = await meApi<{ url?: string }>("/me/shipment/print", { mode: "public", orders: [id] });
+  const url = print.url && URL.canParse(print.url) ? new URL(print.url) : null;
+  if (url?.protocol !== "https:") throw new Error("O Melhor Envio não devolveu o link de impressão.");
+  return { url: url.href };
 }
 
 function labelStatus(info: { status?: string; generated_at?: string | null; canceled_at?: string | null }, previous: string) {

@@ -40,10 +40,10 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
   const [service, setService] = useState("");
   const [cpf, setCpf] = useState(customerDocument ?? "");
   const active = label && label.status !== "canceled" ? label : null;
-  const [preview, setPreview] = useState<{ labelId: string; url: string } | null>(null);
+  const [preview, setPreview] = useState<{ labelId: string; url: string; external?: boolean } | null>(null);
 
   useEffect(() => {
-    if (preview) return () => URL.revokeObjectURL(preview.url);
+    if (preview && !preview.external) return () => URL.revokeObjectURL(preview.url);
   }, [preview]);
 
   const run = (fn: () => Promise<{ error?: string } | void>) => start(async () => {
@@ -82,6 +82,8 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
       const bytes = Uint8Array.from(atob(r.pdf), char => char.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
       setPreview({ labelId: active.id, url });
+    } else if (r.url) {
+      setPreview({ labelId: active.id, url: r.url, external: true });
     }
   });
 
@@ -122,10 +124,17 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
             )}
           </div>
           {preview?.labelId === active.id && (
-            <>
-              <iframe title="Etiqueta de envio em PDF" src={preview.url} width="100%" height={560} />
-              <a href={preview.url} download={`etiqueta-pedido-${orderId}.pdf`}>Baixar PDF</a>
-            </>
+            preview.external ? (
+              <p className="admin-hint">
+                O PDF direto não está disponível para esta etiqueta.{" "}
+                <a href={preview.url} target="_blank" rel="noopener noreferrer">Imprimir no Melhor Envio</a>
+              </p>
+            ) : (
+              <>
+                <iframe title="Etiqueta de envio em PDF" src={preview.url} width="100%" height={560} />
+                <a href={preview.url} download={`etiqueta-pedido-${orderId}.pdf`}>Baixar PDF</a>
+              </>
+            )
           )}
           {active.status === "generated" && (
             <p className="admin-hint">Imprima, cole na embalagem e leve à agência ou ponto de coleta. Não paga nada lá. O código de rastreio entra no pedido sozinho.</p>
