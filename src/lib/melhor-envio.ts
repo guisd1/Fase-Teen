@@ -145,7 +145,7 @@ export async function getAccessToken(forceRefresh = false) {
 }
 
 /** Chamada autenticada à API do Melhor Envio (renova o token uma vez se ele tiver expirado). */
-async function meResponse(path: string, body?: unknown, method = body === undefined ? "GET" : "POST", accept = "application/json") {
+async function meResponse(path: string, body?: unknown, method = body === undefined ? "GET" : "POST", accept = "application/json", signal?: AbortSignal) {
   const call = (token: string) => fetch(`${ME_URL}/api/v2${path}`, {
     method,
     headers: {
@@ -155,6 +155,7 @@ async function meResponse(path: string, body?: unknown, method = body === undefi
       "User-Agent": getUserAgent()
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
     cache: "no-store"
   });
   let response = await call(await getAccessToken(false));
@@ -179,15 +180,16 @@ export async function meApi<T = any>(path: string, body?: unknown, method?: stri
 
 export async function meLabelPdf(id: string) {
   const orderId = encodeURIComponent(id);
-  const direct = await meResponse(`/me/imprimir/pdf/${orderId}`, undefined, "GET", "application/pdf, application/json")
-    .then(response => readLabelPdf(response, "file")).catch(() => { console.warn("[melhor-envio] Falha na rota de arquivo da etiqueta."); return null; });
+  const signal = AbortSignal.timeout(7000);
+  const direct = await meResponse(`/me/imprimir/pdf/${orderId}`, undefined, "GET", "application/pdf, application/json", signal)
+    .then(response => readLabelPdf(response, "file", signal)).catch(() => { console.warn("[melhor-envio] Falha na rota de arquivo da etiqueta."); return null; });
   if (direct) return direct;
 
-  const order = await meResponse(`/me/orders/${orderId}`, undefined, "GET");
-  return readLabelPdf(order, "order");
+  const order = await meResponse(`/me/orders/${orderId}`, undefined, "GET", "application/json", signal);
+  return readLabelPdf(order, "order", signal);
 }
 
-async function readLabelPdf(response: Response, source: "file" | "order") {
+async function readLabelPdf(response: Response, source: "file" | "order", signal: AbortSignal) {
   const body = Buffer.from(await response.arrayBuffer());
   if (body.subarray(0, 5).toString() === "%PDF-") return body.toString("base64");
 
@@ -200,7 +202,7 @@ async function readLabelPdf(response: Response, source: "file" | "order") {
     const url = URL.canParse(file) ? new URL(file) : null;
     const host = new URL(ME_URL).hostname;
     if (url?.protocol === "https:" && !url.port && (url.hostname === host || url.hostname.endsWith(`.${host}`))) {
-      const download = await fetch(url, { cache: "no-store", redirect: "error" });
+      const download = await fetch(url, { cache: "no-store", redirect: "error", signal });
       if (download.ok) {
         const pdf = Buffer.from(await download.arrayBuffer());
         if (pdf.subarray(0, 5).toString() === "%PDF-") return pdf.toString("base64");

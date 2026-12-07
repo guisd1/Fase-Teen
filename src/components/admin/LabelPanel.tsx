@@ -72,18 +72,22 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
     if (ok) run(() => buyLabelAction(orderId, picked.id, cpf));
   };
 
-  const print = () => start(async () => {
+  const print = (linkOnly = false) => start(async () => {
     if (!active) return;
     setError("");
-    const r = await printLabelAction(orderId);
-    if (r.error) {
-      setError(r.error);
-    } else if (r.pdf) {
-      const bytes = Uint8Array.from(atob(r.pdf), char => char.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-      setPreview({ labelId: active.id, url });
-    } else if (r.url) {
-      setPreview({ labelId: active.id, url: r.url, external: true });
+    try {
+      const r = await printLabelAction(orderId, linkOnly);
+      if (r.error) {
+        setError(r.error);
+      } else if (r.pdf) {
+        const bytes = Uint8Array.from(atob(r.pdf), char => char.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        setPreview({ labelId: active.id, url });
+      } else if (r.url) {
+        setPreview({ labelId: active.id, url: r.url, external: true });
+      }
+    } catch {
+      setError("Não foi possível carregar a impressão. Tente novamente ou abra a etiqueta em Meus Envios no Melhor Envio.");
     }
   });
 
@@ -113,7 +117,10 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
               </button>
             )}
             {["generated", "posted", "delivered"].includes(active.status) && (
-              <button className="btn btn-dark" type="button" disabled={busy} onClick={print}>Imprimir etiqueta (PDF)</button>
+              <>
+                <button className="btn btn-dark" type="button" disabled={busy} onClick={() => print()}>Imprimir etiqueta (PDF)</button>
+                <button className="btn btn-light" type="button" onClick={() => print(true)}>Buscar link no Melhor Envio</button>
+              </>
             )}
             <button className="btn btn-light" type="button" disabled={busy} onClick={() => run(() => refreshLabelAction(orderId))}>Atualizar status</button>
             {!["posted", "delivered"].includes(active.status) && (
@@ -123,6 +130,7 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
               >Cancelar etiqueta</button>
             )}
           </div>
+          {busy && <p className="admin-hint" role="status">Aguarde, consultando o Melhor Envio…</p>}
           {preview?.labelId === active.id && (
             preview.external ? (
               <p className="admin-hint">
