@@ -180,14 +180,14 @@ export async function meApi<T = any>(path: string, body?: unknown, method?: stri
 export async function meLabelPdf(id: string) {
   const orderId = encodeURIComponent(id);
   const direct = await meResponse(`/me/imprimir/pdf/${orderId}`, undefined, "GET", "application/pdf, application/json")
-    .then(readLabelPdf).catch(() => null);
+    .then(response => readLabelPdf(response, "file")).catch(() => { console.warn("[melhor-envio] Falha na rota de arquivo da etiqueta."); return null; });
   if (direct) return direct;
 
   const order = await meResponse(`/me/orders/${orderId}`, undefined, "GET");
-  return readLabelPdf(order);
+  return readLabelPdf(order, "order");
 }
 
-async function readLabelPdf(response: Response) {
+async function readLabelPdf(response: Response, source: "file" | "order") {
   const body = Buffer.from(await response.arrayBuffer());
   if (body.subarray(0, 5).toString() === "%PDF-") return body.toString("base64");
 
@@ -208,5 +208,12 @@ async function readLabelPdf(response: Response) {
     }
   }
 
+  console.warn("[melhor-envio] Resposta sem PDF reconhecido", {
+    source,
+    status: response.status,
+    contentType: response.headers.get("content-type"),
+    format: Array.isArray(data) ? "array" : typeof data,
+    hasFile: typeof file === "string"
+  });
   return null;
 }
