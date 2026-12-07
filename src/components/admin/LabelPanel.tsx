@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { OrderLabel } from "@/db/schema";
 import { money } from "@/lib/format";
@@ -40,6 +40,11 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
   const [service, setService] = useState("");
   const [cpf, setCpf] = useState(customerDocument ?? "");
   const active = label && label.status !== "canceled" ? label : null;
+  const [preview, setPreview] = useState<{ labelId: string; url: string } | null>(null);
+
+  useEffect(() => {
+    if (preview) return () => URL.revokeObjectURL(preview.url);
+  }, [preview]);
 
   const run = (fn: () => Promise<{ error?: string } | void>) => start(async () => {
     setError("");
@@ -68,10 +73,16 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
   };
 
   const print = () => start(async () => {
+    if (!active) return;
     setError("");
     const r = await printLabelAction(orderId);
-    if (r.error) setError(r.error);
-    else if (r.url) window.open(r.url, "_blank", "noopener");
+    if (r.error) {
+      setError(r.error);
+    } else if (r.pdf) {
+      const bytes = Uint8Array.from(atob(r.pdf), char => char.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      setPreview({ labelId: active.id, url });
+    }
   });
 
   if (!senderReady) {
@@ -110,6 +121,12 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
               >Cancelar etiqueta</button>
             )}
           </div>
+          {preview?.labelId === active.id && (
+            <>
+              <iframe title="Etiqueta de envio em PDF" src={preview.url} width="100%" height={560} />
+              <a href={preview.url} download={`etiqueta-pedido-${orderId}.pdf`}>Baixar PDF</a>
+            </>
+          )}
           {active.status === "generated" && (
             <p className="admin-hint">Imprima, cole na embalagem e leve à agência ou ponto de coleta. Não paga nada lá. O código de rastreio entra no pedido sozinho.</p>
           )}

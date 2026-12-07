@@ -145,12 +145,12 @@ export async function getAccessToken(forceRefresh = false) {
 }
 
 /** Chamada autenticada à API do Melhor Envio (renova o token uma vez se ele tiver expirado). */
-export async function meApi<T = any>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
+async function meResponse(path: string, body?: unknown, method = body === undefined ? "GET" : "POST", accept = "application/json") {
   const call = (token: string) => fetch(`${ME_URL}/api/v2${path}`, {
     method,
     headers: {
       "Authorization": `Bearer ${token}`,
-      "Accept": "application/json",
+      "Accept": accept,
       "Content-Type": "application/json",
       "User-Agent": getUserAgent()
     },
@@ -159,8 +159,8 @@ export async function meApi<T = any>(path: string, body?: unknown, method = body
   });
   let response = await call(await getAccessToken(false));
   if (response.status === 401) response = await call(await getAccessToken(true));
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
     // Erros de validação vêm como { message, errors: { campo: ["motivo"] } }.
     const details = data?.errors ? Object.values(data.errors as Record<string, string[]>).flat().join(" ") : "";
     const text = [data?.message || data?.error, details].filter(Boolean).join(" ");
@@ -169,5 +169,35 @@ export async function meApi<T = any>(path: string, body?: unknown, method = body
     }
     throw new Error(text || `O Melhor Envio recusou a operação (${response.status}).`);
   }
-  return data as T;
+  return response;
+}
+
+export async function meApi<T = any>(path: string, body?: unknown, method?: string): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const response = await meResponse(path, body, method);
+  return response.json().catch(() => ({})) as Promise<T>;
+}
+
+export async function meLabelPdf(id: string) {
+  const response = await meResponse(`/me/imprimir/pdf/${encodeURIComponent(id)}`, undefined, "GET", "application/pdf, application/json");
+  const body = Buffer.from(await response.arrayBuffer());
+  if (body.subarray(0, 5).toString() === "%PDF-") return body.toString("base64");
+
+  const data = await new Response(body).json().catch(() => null);
+  const file = typeof data === "string" ? data : data?.pdf ?? data?.url;
+  if (typeof file === "string") {
+    const encoded = file.replace(/^data:application\/pdf;base64,/, "");
+    if (encoded.startsWith("JVBERi0")) return encoded;
+
+    const url = URL.canParse(file) ? new URL(file) : null;
+    const host = new URL(ME_URL).hostname;
+    if (url?.protocol === "https:" && !url.port && (url.hostname === host || url.hostname.endsWith(`.${host}`))) {
+      const download = await fetch(url, { cache: "no-store", redirect: "error" });
+      if (download.ok) {
+        const pdf = Buffer.from(await download.arrayBuffer());
+        if (pdf.subarray(0, 5).toString() === "%PDF-") return pdf.toString("base64");
+      }
+    }
+  }
+
+  throw new Error("O Melhor Envio não disponibilizou o PDF desta etiqueta.");
 }

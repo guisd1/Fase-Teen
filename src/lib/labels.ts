@@ -9,7 +9,7 @@
 import { adminGetOrder, adminUpdateOrder } from "@/db/orders";
 import { getLabelSender, type LabelSender } from "@/db/settings";
 import type { OrderLabel, OrderRow } from "@/db/schema";
-import { meApi } from "./melhor-envio";
+import { meApi, meLabelPdf } from "./melhor-envio";
 import { quoteForLabel } from "./shipping-quote";
 import { cleanCpf, isValidCpf } from "./cpf";
 import { withRef } from "./format";
@@ -145,13 +145,11 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
   return refreshLabel(orderId);
 }
 
-/** Link do PDF da etiqueta para imprimir. */
+/** PDF oficial da etiqueta para abrir no painel. */
 export async function printLabel(orderId: number) {
   const order = await loadOrder(orderId);
   if (!order.label || !["generated", "posted", "delivered"].includes(order.label.status)) throw new Error("A etiqueta ainda não foi gerada.");
-  const r = await meApi<{ url: string }>("/me/shipment/print", { mode: "public", orders: [order.label.id] });
-  if (!r?.url) throw new Error("O Melhor Envio não devolveu o link da etiqueta.");
-  return r.url;
+  return meLabelPdf(order.label.id);
 }
 
 function labelStatus(info: { status?: string; generated_at?: string | null; canceled_at?: string | null }, previous: string) {
