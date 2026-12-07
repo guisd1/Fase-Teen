@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { OrderLabel } from "@/db/schema";
 import { money } from "@/lib/format";
@@ -40,11 +40,6 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
   const [service, setService] = useState("");
   const [cpf, setCpf] = useState(customerDocument ?? "");
   const active = label && label.status !== "canceled" ? label : null;
-  const [preview, setPreview] = useState<{ labelId: string; url: string; external?: boolean } | null>(null);
-
-  useEffect(() => {
-    if (preview && !preview.external) return () => URL.revokeObjectURL(preview.url);
-  }, [preview]);
 
   const run = (fn: () => Promise<{ error?: string } | void>) => start(async () => {
     setError("");
@@ -72,23 +67,11 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
     if (ok) run(() => buyLabelAction(orderId, picked.id, cpf));
   };
 
-  const print = (linkOnly = false) => start(async () => {
-    if (!active) return;
+  const print = () => start(async () => {
     setError("");
-    try {
-      const r = await printLabelAction(orderId, linkOnly);
-      if (r.error) {
-        setError(r.error);
-      } else if (r.pdf) {
-        const bytes = Uint8Array.from(atob(r.pdf), char => char.charCodeAt(0));
-        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-        setPreview({ labelId: active.id, url });
-      } else if (r.url) {
-        setPreview({ labelId: active.id, url: r.url, external: true });
-      }
-    } catch {
-      setError("Não foi possível carregar a impressão. Tente novamente ou abra a etiqueta em Meus Envios no Melhor Envio.");
-    }
+    const r = await printLabelAction(orderId);
+    if (r.error) setError(r.error);
+    else if (r.url) window.open(r.url, "_blank", "noopener");
   });
 
   if (!senderReady) {
@@ -117,10 +100,7 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
               </button>
             )}
             {["generated", "posted", "delivered"].includes(active.status) && (
-              <>
-                <button className="btn btn-dark" type="button" disabled={busy} onClick={() => print()}>Imprimir etiqueta (PDF)</button>
-                <button className="btn btn-light" type="button" onClick={() => print(true)}>Buscar link no Melhor Envio</button>
-              </>
+              <button className="btn btn-dark" type="button" disabled={busy} onClick={print}>Imprimir etiqueta (PDF)</button>
             )}
             <button className="btn btn-light" type="button" disabled={busy} onClick={() => run(() => refreshLabelAction(orderId))}>Atualizar status</button>
             {!["posted", "delivered"].includes(active.status) && (
@@ -130,20 +110,6 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
               >Cancelar etiqueta</button>
             )}
           </div>
-          {busy && <p className="admin-hint" role="status">Aguarde, consultando o Melhor Envio…</p>}
-          {preview?.labelId === active.id && (
-            preview.external ? (
-              <p className="admin-hint">
-                O PDF direto não está disponível para esta etiqueta.{" "}
-                <a href={preview.url} target="_blank" rel="noopener noreferrer">Imprimir no Melhor Envio</a>
-              </p>
-            ) : (
-              <>
-                <iframe title="Etiqueta de envio em PDF" src={preview.url} width="100%" height={560} />
-                <a href={preview.url} download={`etiqueta-pedido-${orderId}.pdf`}>Baixar PDF</a>
-              </>
-            )
-          )}
           {active.status === "generated" && (
             <p className="admin-hint">Imprima, cole na embalagem e leve à agência ou ponto de coleta. Não paga nada lá. O código de rastreio entra no pedido sozinho.</p>
           )}

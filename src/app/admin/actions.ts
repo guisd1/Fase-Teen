@@ -548,10 +548,10 @@ export async function buyLabelAction(orderId: number, serviceId: string, documen
   return {};
 }
 
-export async function printLabelAction(orderId: number, linkOnly = false): Promise<{ error?: string; pdf?: string; url?: string }> {
+export async function printLabelAction(orderId: number): Promise<{ error?: string; url?: string }> {
   await requireAdmin();
   try {
-    return await printLabel(orderId, linkOnly);
+    return { url: await printLabel(orderId) };
   } catch (error) {
     return labelError(error);
   }

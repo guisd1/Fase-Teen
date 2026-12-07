@@ -9,7 +9,7 @@
 import { adminGetOrder, adminUpdateOrder } from "@/db/orders";
 import { getLabelSender, type LabelSender } from "@/db/settings";
 import type { OrderLabel, OrderRow } from "@/db/schema";
-import { meApi, meLabelPdf } from "./melhor-envio";
+import { meApi } from "./melhor-envio";
 import { quoteForLabel } from "./shipping-quote";
 import { cleanCpf, isValidCpf } from "./cpf";
 import { withRef } from "./format";
@@ -145,18 +145,13 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
   return refreshLabel(orderId);
 }
 
-/** PDF oficial da etiqueta para abrir no painel. */
-export async function printLabel(orderId: number, linkOnly = false) {
+/** Link do PDF da etiqueta para imprimir. */
+export async function printLabel(orderId: number) {
   const order = await loadOrder(orderId);
   if (!order.label || !["generated", "posted", "delivered"].includes(order.label.status)) throw new Error("A etiqueta ainda não foi gerada.");
-  const id = order.label.id;
-  const pdf = linkOnly ? null : await meLabelPdf(id).catch(() => null);
-  if (pdf) return { pdf };
-
-  const print = await meApi<{ url?: string }>("/me/shipment/print", { mode: "public", orders: [id] });
-  const url = print.url && URL.canParse(print.url) ? new URL(print.url) : null;
-  if (url?.protocol !== "https:") throw new Error("O Melhor Envio não devolveu o link de impressão.");
-  return { url: url.href };
+  const r = await meApi<{ url: string }>("/me/shipment/print", { mode: "public", orders: [order.label.id] });
+  if (!r?.url) throw new Error("O Melhor Envio não devolveu o link da etiqueta.");
+  return r.url;
 }
 
 function labelStatus(info: { status?: string; generated_at?: string | null; canceled_at?: string | null }, previous: string) {
