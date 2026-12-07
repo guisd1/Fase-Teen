@@ -138,12 +138,10 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
     await saveLabel(order, label);
   }
 
-  if (label.status === "paid") {
-    await meApi("/me/shipment/generate", { orders: [label.id] });
-    label = { ...label, status: "generated" };
-    await saveLabel(order, label);
-  }
+  const current = await refreshLabel(orderId);
+  if (current?.status !== "paid") return current;
 
+  await meApi("/me/shipment/generate", { orders: [current.id] });
   return refreshLabel(orderId);
 }
 
@@ -156,19 +154,32 @@ export async function printLabel(orderId: number) {
   return r.url;
 }
 
+function labelStatus(info: { status?: string; generated_at?: string | null; canceled_at?: string | null }, previous: string) {
+  const status = info.status || previous;
+  if (info.canceled_at || status === "cancelled") return "canceled";
+  if (status === "released" || status === "paid") return info.generated_at ? "generated" : "paid";
+  return status;
+}
+
 /** Atualiza status e código de rastreio a partir do Melhor Envio. */
 export async function refreshLabel(orderId: number) {
   const order = await loadOrder(orderId);
   const label = order.label;
-  if (!label) return null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const r = await meApi<any>("/me/shipment/tracking", { orders: [label.id] });
-  const info = r?.[label.id] ?? (Array.isArray(r) ? r[0] : r);
+  if (!label || label.status === "cart" || label.status === "canceled") return label;
+
+  const info = await meApi<{
+    status?: string;
+    generated_at?: string | null;
+    canceled_at?: string | null;
+    tracking?: string | null;
+    melhorenvio_tracking?: string | null;
+    protocol?: string | null;
+  }>(`/me/orders/${encodeURIComponent(label.id)}`);
   const next: OrderLabel = {
     ...label,
-    status: typeof info?.status === "string" && info.status ? (info.status === "released" ? "paid" : info.status) : label.status,
-    tracking: info?.tracking || info?.melhorenvio_tracking || label.tracking,
-    protocol: info?.protocol || label.protocol
+    status: labelStatus(info, label.status),
+    tracking: info.tracking || info.melhorenvio_tracking || label.tracking,
+    protocol: info.protocol || label.protocol
   };
   await saveLabel(order, next);
   return next;
