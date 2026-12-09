@@ -53,9 +53,23 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
     <>
       <div className={`overlay ${open ? "" : "hidden"}`} onClick={onClose} />
       <aside className={`cart-drawer ${open ? "open" : ""}`} aria-label="Carrinho">
-        <div className="drawer-head">
-          <h3>Seu carrinho</h3>
-          <button className="close-btn" type="button" onClick={onClose}>×</button>
+        <div className="cart-drawer-top">
+          <div className="drawer-head">
+            <h3>Seu carrinho</h3>
+            <button className="close-btn" type="button" onClick={onClose}>×</button>
+          </div>
+
+          {cart.shippingDiscount && delivery && (
+            <div className={`free-shipping ${cart.shippingDiscountPercent ? "done" : ""}`}>
+              <p aria-live="polite">
+                {cart.shippingDiscountPercent
+                  ? <>Você ganhou <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong>!</>
+                  : <>Faltam <strong>{money(cart.missingForShippingDiscount)}</strong> para ganhar <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong>.</>}
+              </p>
+              <progress className="free-shipping-bar" aria-label="Progresso para o desconto no frete"
+                max={cart.shippingDiscount.minSubtotal} value={Math.min(cart.qualifyingSubtotal, cart.shippingDiscount.minSubtotal)} />
+            </div>
+          )}
         </div>
 
         <div className="cart-items">
@@ -82,21 +96,12 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
           <div className="cart-empty">
             <div className="empty-icon"><Icon name="bag" /></div>
             <p>Seu carrinho está vazio.</p>
+            {cart.coupon && <CouponBox cart={cart} />}
             <button className="btn btn-dark" type="button" onClick={onClose}>Continuar comprando</button>
           </div>
         ) : (
           <div className="cart-footer">
             {flashInCart && <CartFlashNote endsAt={flash.endsAt} percent={flash.percent} />}
-            {cart.shippingDiscount && cart.deliveryMode === "delivery" && (
-              <div className={`free-shipping ${cart.shippingDiscountPercent ? "done" : ""}`}>
-                <p>
-                  {cart.shippingDiscountPercent
-                    ? <>Você ganhou <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong>!</>
-                    : <>Faltam <strong>{money(cart.missingForShippingDiscount)}</strong> para ganhar <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong></>}
-                </p>
-                <div className="free-shipping-bar"><span style={{ width: `${Math.min(100, (cart.qualifyingSubtotal / cart.shippingDiscount.minSubtotal) * 100)}%` }} /></div>
-              </div>
-            )}
             <div className="shipping-box">
               <div className="shipping-title-row">
                 <strong>Como você quer receber?</strong>

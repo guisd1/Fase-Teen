@@ -66,6 +66,10 @@ export const getPromotions = cache(async (): Promise<Promotions> => {
   const shipping = v.shippingDiscount;
   const minSubtotal = Number(shipping?.minSubtotal);
   const percent = Number(shipping?.percent);
+  const firstVisit = v.firstVisitCoupon;
+  const firstVisitCoupon = firstVisit && (firstVisit.type === "percent" || firstVisit.type === "fixed")
+    && Number.isFinite(firstVisit.value) && firstVisit.value > 0 && (firstVisit.type === "fixed" || firstVisit.value < 100)
+    ? { ...firstVisit, active: firstVisit.active === true } : null;
   const launch = v.launch && typeof v.launch.title === "string" && !Number.isNaN(Date.parse(v.launch.date)) ? v.launch : null;
   const f = v.flash;
   const flash = f && typeof f.text === "string" && !Number.isNaN(Date.parse(f.startsAt)) && !Number.isNaN(Date.parse(f.endsAt))
@@ -79,6 +83,7 @@ export const getPromotions = cache(async (): Promise<Promotions> => {
     shippingDiscount: Number.isFinite(minSubtotal) && minSubtotal > 0 && percent > 0 && percent < 100
       ? { minSubtotal, percent } : null,
     welcomeCoupon: typeof v.welcomeCoupon === "string" && v.welcomeCoupon ? v.welcomeCoupon : null,
+    firstVisitCoupon,
     launch,
     // Nunca salvo ainda: liga com o padrão (5).
     lowStockLimit: v.lowStockLimit === undefined ? DEFAULT_PROMOTIONS.lowStockLimit

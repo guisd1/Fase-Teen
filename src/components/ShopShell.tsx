@@ -8,6 +8,7 @@ import type { StoreConfig } from "@/stores/types";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { Footer, Logo } from "./Chrome";
 import CartDrawer from "./CartDrawer";
+import FirstVisitCoupon from "./FirstVisitCoupon";
 import CheckoutModal from "./CheckoutModal";
 import { useCart, type Cart } from "./useCart";
 import { Icon, WhatsappIcon } from "./Icons";
@@ -190,6 +191,14 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
       <Footer store={store} />
 
       <a className="floating-whatsapp" href={whatsappUrl(store, whatsappText ?? t.whatsappGreeting)} target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><WhatsappIcon /></a>
+
+      {promotions.firstVisitCoupon?.active && (
+        <FirstVisitCoupon storeId={store.id} couponStatus={cart.couponStatus} onApply={async code => {
+          const applied = await cart.applyCoupon(code);
+          if (applied) setCartOpen(true);
+          return applied;
+        }} />
+      )}
 
       <CartDrawer
         cart={cart}

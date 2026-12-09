@@ -6,6 +6,7 @@ import { cleanCep, formatCep, money, withRef } from "@/lib/format";
 import { hasWhatsapp, whatsappUrl } from "@/lib/whatsapp";
 import type { Address, Cart } from "./useCart";
 import PixPayment, { useOrderStatus, type PixData } from "./PixPayment";
+import { FIRST_VISIT_CODE } from "@/lib/coupon";
 import { orderSource } from "@/lib/traffic-source";
 import { cleanCpf, formatCpf, isValidCpf } from "@/lib/cpf";
 
@@ -83,12 +84,12 @@ async function startOnlinePayment(cart: Cart, data: FormData, method: "pix" | "c
 }
 
 /** Registra o pedido no painel. Devolve null se não deu para gravar. */
-async function registerOrder(cart: Cart, data: FormData): Promise<Registered | { stockError: string } | null> {
+async function registerOrder(cart: Cart, data: FormData): Promise<Registered | { orderError: string } | null> {
   try {
     const r = await fetch("/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, body: orderBody(cart, data, "whatsapp") });
     const json = await r.json().catch(() => ({}));
     // Tamanho esgotou desde que a página abriu: não manda o pedido.
-    if (r.status === 409 && json.stockChanged) return { stockError: String(json.error) };
+    if (r.status === 409 && (json.stockChanged || json.couponChanged)) return { orderError: String(json.error) };
     if (!r.ok || typeof json.code !== "string") return null;
     return { code: json.code, freight: Number(json.freight) || 0, discount: Number(json.discount) || 0, couponCode: json.couponCode ?? null, couponError: json.couponError ?? null };
   } catch {
@@ -258,9 +259,14 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
     setSending(true);
     setNote("Registrando o pedido...");
     const registered = await registerOrder(cart, form);
-    if (registered && "stockError" in registered) {
+    if (registered && "orderError" in registered) {
       setSending(false);
-      setNote(registered.stockError);
+      setNote(registered.orderError);
+      return;
+    }
+    if (!registered && cart.coupon?.code === FIRST_VISIT_CODE) {
+      setSending(false);
+      setNote("Não foi possível confirmar o cupom agora. Tente novamente ou remova o cupom no carrinho.");
       return;
     }
     const order = registered;

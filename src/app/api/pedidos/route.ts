@@ -5,7 +5,8 @@ import { hasDatabase } from "@/db/client";
 import { cleanCep } from "@/lib/format";
 import { rateLimited } from "@/lib/redis";
 import { checkCoupon, redeemCoupon, releaseCoupon } from "@/db/coupons";
-import { couponDiscount } from "@/lib/coupon";
+import { couponDiscount, FIRST_VISIT_CODE, normalizeCode } from "@/lib/coupon";
+import { checkFirstVisitCoupon, reserveFirstVisitCoupon } from "@/db/first-visit";
 import { QuoteError, quoteShipping } from "@/lib/shipping-quote";
 import { createCardCheckout, createPixPayment, mercadoPagoConfigured, saveLastError } from "@/lib/mercado-pago";
 import { getStore } from "@/stores";
@@ -125,28 +126,35 @@ export async function POST(request: Request) {
   const paymentDiscount = round(subtotal - productsTotal);
 
   // Cupom: conferido de novo aqui (pode ter expirado desde que foi aplicado no carrinho).
-  let coupon: Awaited<ReturnType<typeof checkCoupon>> | null = null;
+  const customerDocument = pickup ? null : cleanCpf(body?.customer?.document);
+  if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
+  const firstVisit = normalizeCode(body?.couponCode) === FIRST_VISIT_CODE;
+  let coupon: Awaited<ReturnType<typeof checkCoupon | typeof checkFirstVisitCoupon>> | null = null;
   let couponError: string | null = null;
   if (body?.couponCode) {
-    coupon = await checkCoupon(body.couponCode, subtotal);
+    coupon = firstVisit ? await checkFirstVisitCoupon(request) : await checkCoupon(body.couponCode, subtotal);
     if ("error" in coupon) couponError = coupon.error;
   }
   // Pagando online, não cobra um valor diferente do que o cliente viu no carrinho.
-  if (online && couponError) return reply(409, { error: `Cupom não aplicado: ${couponError} Remova o cupom no carrinho para continuar.` });
+  if ((online || firstVisit) && couponError) return reply(409, { couponChanged: true, error: `Cupom não aplicado: ${couponError} Remova o cupom no carrinho para continuar.` });
 
   const shippingDiscount = pickup ? null : (await getPromotions()).shippingDiscount;
   let discount = 0;
   let qualifyingDiscount = 0;
   let couponCode: string | null = null;
+  let releaseFirstVisit: (() => Promise<void>) | null = null;
   if (coupon && "coupon" in coupon) {
-    if (await redeemCoupon(coupon.coupon.id)) {
+    const redeemed = firstVisit
+      ? Boolean(releaseFirstVisit = await reserveFirstVisitCoupon(request, customerPhone, customerEmail, customerDocument))
+      : "id" in coupon.coupon && typeof coupon.coupon.id === "number" && await redeemCoupon(coupon.coupon.id);
+    if (redeemed) {
       // O mínimo do cupom já foi conferido com o preço cheio; o desconto vale sobre o que o cliente paga nos produtos.
       discount = couponDiscount({ ...coupon.coupon, minSubtotal: null }, productsTotal);
       qualifyingDiscount = couponDiscount(coupon.coupon, subtotal);
       couponCode = coupon.coupon.code;
     } else {
-      couponError = "Este cupom já atingiu o limite de usos.";
-      if (online) return reply(409, { error: `Cupom não aplicado: ${couponError} Remova o cupom no carrinho para continuar.` });
+      couponError = firstVisit ? "Este cupom já foi usado ou o WhatsApp informado é inválido." : "Este cupom já atingiu o limite de usos.";
+      if (online || firstVisit) return reply(409, { couponChanged: true, error: `Cupom não aplicado: ${couponError} Confira seus dados ou remova o cupom no carrinho.` });
     }
   }
 
@@ -156,10 +164,6 @@ export async function POST(request: Request) {
   const total = round(productsTotal - discount + freight);
 
   const origin = cleanSource(body?.origin?.source, body?.origin?.campaign);
-  // CPF: exigido pelo Melhor Envio para a etiqueta (só na entrega).
-  const customerDocument = pickup ? null : cleanCpf(body?.customer?.document);
-  if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
-
   let order;
   try {
     order = await createOrder({
@@ -173,7 +177,8 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Falha ao gravar pedido:", error);
-    if (couponCode) await releaseCoupon(couponCode).catch(() => {});
+    if (releaseFirstVisit) await releaseFirstVisit().catch(() => {});
+    else if (couponCode) await releaseCoupon(couponCode).catch(() => {});
     return reply(500, { error: "Não foi possível registrar o pedido." });
   }
 
@@ -207,8 +212,9 @@ export async function POST(request: Request) {
     console.error("Falha ao criar pagamento no Mercado Pago:", error);
     const reason = error instanceof Error ? error.message : String(error);
     await saveLastError(`${paymentMethod === "pix" ? "Pix" : "Cartão"}: ${reason}`);
-    await discardOrder(order.id).catch(() => {});
-    if (couponCode) await releaseCoupon(couponCode).catch(() => {});
+    const discarded = await discardOrder(order.id).then(() => true, () => false);
+    if (discarded && releaseFirstVisit) await releaseFirstVisit().catch(() => {});
+    if (!firstVisit && couponCode) await releaseCoupon(couponCode).catch(() => {});
     return reply(502, { error: "Não foi possível iniciar o pagamento agora. Tente de novo ou finalize pelo WhatsApp." });
   }
 }

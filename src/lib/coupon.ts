@@ -1,5 +1,7 @@
 // Regra de desconto usada pelo carrinho (navegador) e pelo servidor ao gravar o pedido.
 
+export const FIRST_VISIT_CODE = "PRIMEIRAVISITA";
+
 export interface CouponRule {
   code: string;
   type: "percent" | "fixed";

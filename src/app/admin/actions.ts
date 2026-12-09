@@ -11,7 +11,7 @@ import { adminApplyFlashSale, adminCreateProduct, adminDeleteProduct, adminDupli
 import { adminDeleteOrder, adminSetOrderStatus, adminUpdateOrder } from "@/db/orders";
 import { adminDeleteReview, adminSetReviewApproved, reviewImagesOf } from "@/db/reviews";
 import { adminCreateCoupon, adminDeleteCoupon, adminSetCouponActive } from "@/db/coupons";
-import { normalizeCode } from "@/lib/coupon";
+import { FIRST_VISIT_CODE, normalizeCode } from "@/lib/coupon";
 import { getHomeImages, getPromotions, saveHomeImages, saveLabelSender, saveOrderEmailSettings, savePaymentFees, savePromotions, type HomeImages } from "@/db/settings";
 import { sendTestEmail } from "@/lib/order-email";
 import { buyLabel, cancelLabel, labelOptions, printLabel, refreshLabel } from "@/lib/labels";
@@ -331,6 +331,7 @@ export async function createCoupon(form: FormData) {
   await requireAdmin();
   const fail = (msg: string) => redirect(`/admin/cupons?erro=${encodeURIComponent(msg)}`);
   const code = normalizeCode(form.get("code"));
+  if (code === FIRST_VISIT_CODE) return fail("Esse código é configurado em Promoções, no cupom de primeira visita.");
   const type = form.get("type") === "fixed" ? "fixed" : "percent";
   let value: number | null, minSubtotal: number | null;
   try {
@@ -460,6 +461,21 @@ export async function savePromotionsAction(form: FormData) {
     if (percent === null || percent <= 0 || percent >= 100) return fail("Informe um percentual maior que 0% e menor que 100%.");
     shippingDiscount = { minSubtotal, percent };
   }
+  const firstVisitOn = form.get("firstVisitOn") === "on";
+  const firstVisitType = form.get("firstVisitType") === "fixed" ? "fixed" : "percent";
+  let firstVisitValue: number | null;
+  try {
+    firstVisitValue = toNumber(String(form.get("firstVisitValue") ?? ""), "Cupom de primeira visita");
+  } catch (error) {
+    return fail((error as Error).message);
+  }
+  if (firstVisitOn || firstVisitValue !== null) {
+    if (firstVisitValue === null || firstVisitValue <= 0 || Math.round(firstVisitValue * 100) / 100 !== firstVisitValue
+      || (firstVisitType === "percent" && firstVisitValue >= 100)) {
+      return fail("Informe um desconto positivo com até duas casas decimais. Em porcentagem, use um valor abaixo de 100%.");
+    }
+  }
+  const firstVisitCoupon = firstVisitValue === null ? null : { active: firstVisitOn, type: firstVisitType, value: firstVisitValue } satisfies NonNullable<Promotions["firstVisitCoupon"]>;
   const welcomeCoupon = normalizeCode(form.get("welcomeCoupon")) || null;
   const title = String(form.get("launchTitle") ?? "").trim().slice(0, 80);
   const when = String(form.get("launchDate") ?? "");
@@ -476,7 +492,7 @@ export async function savePromotionsAction(form: FormData) {
     if (!Number.isInteger(lowStockLimit) || lowStockLimit < 1 || lowStockLimit > 50) return fail("O limite do estoque baixo precisa ser um número inteiro de 1 a 50.");
   }
   const current = await getPromotions();
-  await savePromotions({ ...current, shippingDiscount, welcomeCoupon, launch, lowStockLimit });
+  await savePromotions({ ...current, shippingDiscount, welcomeCoupon, firstVisitCoupon, launch, lowStockLimit });
   refreshSite();
   redirect("/admin/promocoes?ok=1");
 }

@@ -4,6 +4,7 @@ export interface Promotions {
   shippingDiscount: { minSubtotal: number; percent: number } | null;
   /** Código do cupom mostrado a quem assina a newsletter (null = sem cupom). */
   welcomeCoupon: string | null;
+  firstVisitCoupon: { active: boolean; type: "percent" | "fixed"; value: number } | null;
   /** Próximo lançamento: contagem regressiva na página inicial. */
   launch: { title: string; date: string } | null;
   /** "Últimas X no tamanho M" na página do produto quando o estoque do tamanho é até este número (null = desligado). */
@@ -25,7 +26,7 @@ export interface FlashSale {
   productIds: number[];
 }
 
-export const DEFAULT_PROMOTIONS: Promotions = { shippingDiscount: null, welcomeCoupon: "BEMVINDA10", launch: null, lowStockLimit: 5, flash: null };
+export const DEFAULT_PROMOTIONS: Promotions = { shippingDiscount: null, welcomeCoupon: "BEMVINDA10", firstVisitCoupon: null, launch: null, lowStockLimit: 5, flash: null };
 
 /** A promoção relâmpago está valendo neste instante? */
 export const flashLive = (flash: FlashSale | null, now: number) =>

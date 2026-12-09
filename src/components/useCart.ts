@@ -221,7 +221,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
 
   const applyCoupon = async (code: string) => {
     const clean = normalizeCode(code);
-    if (!clean) return;
+    if (!clean) return false;
     setCouponStatus("Conferindo o cupom...");
     try {
       const r = await fetch("/api/cupom", {
@@ -233,8 +233,10 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
       if (!r.ok) throw new Error(data.error || "Cupom inválido.");
       setCoupon({ code: data.code, type: data.type, value: Number(data.value), minSubtotal: data.minSubtotal === null ? null : Number(data.minSubtotal) });
       setCouponStatus("");
+      return true;
     } catch (e) {
       setCouponStatus(e instanceof Error ? e.message : "Cupom inválido.");
+      return false;
     }
   };
 
