@@ -42,7 +42,7 @@ const faseTeen: StoreConfig = {
   },
 
   contact: {
-    whatsapp: "5538998286040",
+    whatsapp: "5538991686898",
     instagramUrl: "https://instagram.com/faseteen",
     instagramHandle: "@faseteen"
   },
