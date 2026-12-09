@@ -1,11 +1,13 @@
 import type { StoreConfig } from "@/stores/types";
 import { whatsappUrl } from "@/lib/whatsapp";
 
-export function Logo({ store, href, className = "" }: { store: StoreConfig; href: string; className?: string }) {
+export function Logo({ store, href, className = "", header = false }: { store: StoreConfig; href: string; className?: string; header?: boolean }) {
+  const headerImage = header ? store.logo.headerImage : undefined;
+  const image = headerImage ?? store.logo.image;
   return (
     <a className={`logo ${store.logo.subAlign === "right" ? "logo-sub-right" : ""} ${className}`.trim()} href={href} aria-label={store.name}>
-      {store.logo.image
-        ? <img className="logo-image" src={store.logo.image} alt={store.name} />
+      {image
+        ? <img className={headerImage ? "logo-image logo-image-header" : "logo-image"} src={image} alt={store.name} />
         : <><span className="logo-main">{store.logo.main}</span><span className="logo-sub">{store.logo.sub}</span></>}
     </a>
   );

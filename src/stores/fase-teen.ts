@@ -32,6 +32,7 @@ const faseTeen: StoreConfig = {
   },
 
   logo: {
+    headerImage: "/brand/fase-teen-icon.png",
     main: "FASE",
     sub: "teen",
     subAlign: "right",

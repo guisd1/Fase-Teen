@@ -68,6 +68,8 @@ export interface StoreConfig {
   logo: {
     /** Se preenchido, mostra esta imagem (ex.: "/brand/logo.png" dentro de public/) no lugar do logo em texto. */
     image?: string;
+    /** Imagem alternativa para o cabeçalho da loja. */
+    headerImage?: string;
     /** Parte principal do logo em texto. */
     main: string;
     /** Parte menor, abaixo da principal. */

@@ -439,6 +439,7 @@ img { max-width: 100%; display: block; }
 
 /* Logo em imagem (quando logo.image estiver preenchido no arquivo da loja) */
 .logo-image { height: 48px; width: auto; }
+.logo-image-header { width: 64px; height: 64px; object-fit: contain; }
 .footer-logo .logo-image { height: 56px; }
 
 /* Páginas institucionais */

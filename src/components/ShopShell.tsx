@@ -159,7 +159,7 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
       <header className="header">
         <div className="header-inner">
           <button className="icon-btn mobile-menu-btn" type="button" aria-label="Abrir menu" onClick={() => setMenuOpen(o => !o)}><Icon name="menu" /></button>
-          <Logo store={store} href="/" />
+          <Logo store={store} href="/" header />
           <nav className={`nav ${menuOpen ? "open" : ""}`}>
             <Link href="/#inicio" onClick={closeMenu}>{t.nav.home}</Link>
             <Link href="/#novidades" onClick={closeMenu}>{t.nav.news}</Link>
