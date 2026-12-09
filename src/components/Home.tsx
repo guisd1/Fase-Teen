@@ -104,6 +104,10 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
     [products]
   );
   const featured = useMemo(() => products.filter(p => p.featured).slice(0, 4), [products]);
+  const launchProducts = useMemo(
+    () => featured.length > 0 ? featured : [...products].sort((a, b) => b.id - a.id).slice(0, 4),
+    [featured, products]
+  );
 
   const filtered = useMemo(() => {
     let r = [...products];
@@ -160,18 +164,18 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
         ))}
       </section>
 
-      {featured.length > 0 && (
-        <section className="section" id="novidades">
-          <div className="section-head">
-            <div>
-              <p className="eyebrow">{t.featured.eyebrow}</p>
-              <h2>{t.featured.title}</h2>
-            </div>
-            <a className="text-link" href="#colecao">{t.featured.link}</a>
+      <section className="section" id="novidades">
+        <div className="section-head">
+          <div>
+            {featured.length > 0 && <p className="eyebrow">{t.featured.eyebrow}</p>}
+            <h2>{featured.length > 0 ? t.featured.title : t.nav.news}</h2>
           </div>
-          <div className="product-grid">{featured.map(card)}</div>
-        </section>
-      )}
+          {products.length > 0 && <a className="text-link" href="#colecao">{t.featured.link}</a>}
+        </div>
+        {launchProducts.length > 0
+          ? <div className="product-grid">{launchProducts.map(card)}</div>
+          : <p>Novidades chegando em breve.</p>}
+      </section>
 
       <section className="banner">
         <div>
