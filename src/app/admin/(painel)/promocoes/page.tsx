@@ -22,7 +22,7 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
       <div className="admin-head">
         <div>
           <h1>Promoções</h1>
-          <p>Frete grátis, cupom de boas-vindas da newsletter, contagem regressiva do próximo lançamento, aviso de estoque baixo e promoção relâmpago. Promoção de um produto específico fica no cadastro do produto.</p>
+          <p>Desconto no frete, cupom de boas-vindas da newsletter, contagem regressiva do próximo lançamento, aviso de estoque baixo e promoção relâmpago. Promoção de um produto específico fica no cadastro do produto.</p>
         </div>
       </div>
       {query.ok && <p className="admin-ok">Promoções salvas! O site já está atualizado.</p>}
@@ -30,15 +30,20 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
 
       <form action={savePromotionsAction} className="admin-form">
         <section className="admin-card">
-          <h2>Frete grátis</h2>
+          <h2>Desconto no frete</h2>
           <label className="admin-check">
-            <input type="checkbox" name="freeShippingOn" defaultChecked={promo.freeShippingMin !== null} />
-            Oferecer frete grátis
+            <input type="checkbox" name="shippingDiscountOn" defaultChecked={promo.shippingDiscount !== null} />
+            Ativar desconto no frete
           </label>
-          <label>A partir de (R$ em produtos)
-            <input name="freeShippingMin" inputMode="decimal" defaultValue={promo.freeShippingMin !== null ? String(promo.freeShippingMin).replace(".", ",") : "299"} />
-          </label>
-          <p className="admin-hint">A loja paga o frete pelo PAC dos Correios dos pedidos a partir desse valor (as outras opções continuam cobradas). O carrinho mostra uma barrinha com quanto falta para ganhar.</p>
+          <div className="admin-grid-2">
+            <label>Valor mínimo em produtos (R$)
+              <input name="shippingDiscountMin" inputMode="decimal" defaultValue={promo.shippingDiscount?.minSubtotal.toLocaleString("pt-BR", { useGrouping: false }) ?? ""} placeholder="300,00" />
+            </label>
+            <label>Desconto no frete (%)
+              <input name="shippingDiscountPercent" inputMode="decimal" defaultValue={promo.shippingDiscount ? String(promo.shippingDiscount.percent).replace(".", ",") : ""} placeholder="25" />
+            </label>
+          </div>
+          <p className="admin-hint">O desconto vale para as opções de entrega quando o subtotal dos produtos após o cupom atinge o valor mínimo.</p>
         </section>
 
         <section className="admin-card">

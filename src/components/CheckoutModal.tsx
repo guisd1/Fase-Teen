@@ -38,6 +38,7 @@ function initialForm(cart: Cart): FormData {
 
 /** Pedido gravado no painel, com o desconto confirmado pelo servidor. */
 interface Registered {
+  freight: number;
   /** Número do pedido que o cliente vê. */
   code: string;
   discount: number;
@@ -89,7 +90,7 @@ async function registerOrder(cart: Cart, data: FormData): Promise<Registered | {
     // Tamanho esgotou desde que a página abriu: não manda o pedido.
     if (r.status === 409 && json.stockChanged) return { stockError: String(json.error) };
     if (!r.ok || typeof json.code !== "string") return null;
-    return { code: json.code, discount: Number(json.discount) || 0, couponCode: json.couponCode ?? null, couponError: json.couponError ?? null };
+    return { code: json.code, freight: Number(json.freight) || 0, discount: Number(json.discount) || 0, couponCode: json.couponCode ?? null, couponError: json.couponError ?? null };
   } catch {
     return null;
   }
@@ -97,9 +98,10 @@ async function registerOrder(cart: Cart, data: FormData): Promise<Registered | {
 
 function orderMessage(store: StoreConfig, cart: Cart, data: FormData, order: Registered | null) {
   const s = cart.selectedShipping;
+  const freight = order?.freight ?? cart.freight ?? 0;
   const delivery = cart.deliveryMode === "pickup" || !s
     ? "Retirada na loja física — frete R$ 0,00"
-    : `${s.company}${s.service ? ` • ${s.service}` : ""} — ${cart.freight === 0 ? "frete grátis" : money(s.price)}${s.deliveryTime ? ` — prazo estimado: ${s.deliveryTime} dias úteis` : ""}`;
+    : `${s.company}${s.service ? ` • ${s.service}` : ""} — ${money(freight)}${s.deliveryTime ? ` — prazo estimado: ${s.deliveryTime} dias úteis` : ""}`;
   const addressLines = cart.deliveryMode === "pickup" ? [] : [
     `*Endereço:* ${data.address}, ${data.number}`,
     `*Complemento:* ${data.complement || "Não informado"}`,
@@ -111,7 +113,7 @@ function orderMessage(store: StoreConfig, cart: Cart, data: FormData, order: Reg
   // Com o pedido gravado, vale o desconto conferido pelo servidor; sem ele, o do carrinho.
   const discount = order ? order.discount : cart.discount;
   const couponCode = order ? order.couponCode : cart.coupon?.code;
-  const total = cart.subtotal - discount + (cart.freight ?? 0);
+  const total = cart.subtotal - discount + freight;
   return [
     `Olá! Quero fazer um pedido na *${store.name}*.`,
     ...(order ? [`*Pedido nº ${order.code}*`] : []), "",

@@ -87,13 +87,13 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
   products: Product[];
   /** Mercado Pago configurado: o checkout oferece Pix e cartão. */
   onlinePayments: boolean;
-  /** Frete grátis, cupom da newsletter e lançamento (painel → Promoções). */
+  /** Desconto no frete, cupom da newsletter e lançamento (painel → Promoções). */
   promotions: Promotions;
   children: ReactNode;
 }) {
   const t = store.texts;
   const { products, now } = useLivePrices(serverProducts, promotions);
-  const cart = useCart(store.id, products, promotions.freeShippingMin);
+  const cart = useCart(store.id, products, promotions.shippingDiscount);
   const router = useRouter();
   const pathname = usePathname();
 

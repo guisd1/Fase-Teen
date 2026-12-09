@@ -5,7 +5,7 @@ import type { Product } from "@/db/products";
 import { cleanCep, formatCep } from "@/lib/format";
 import type { ShippingOption } from "@/lib/shipping";
 import { couponDiscount, normalizeCode, type CouponRule } from "@/lib/coupon";
-import { isFreeShippingOption } from "@/lib/promotions";
+import { discountedFreight, type Promotions } from "@/lib/promotions";
 
 export interface CartItem {
   id: number;
@@ -47,7 +47,7 @@ function readJson<T>(key: string, fallback: T): T {
 const sameLine = (a: CartItem, id: number, size: string, color: string) =>
   a.id === id && a.size === size && a.color === color;
 
-export function useCart(storeId: string, products: Product[], freeShippingMin: number | null = null) {
+export function useCart(storeId: string, products: Product[], shippingDiscount: Promotions["shippingDiscount"]) {
   const cartKey = `${storeId}:cart`;
   const checkoutKey = `${storeId}:checkout`;
 
@@ -124,18 +124,20 @@ export function useCart(storeId: string, products: Product[], freeShippingMin: n
     setCart(current => current.filter(i => products.some(p => p.id === i.id)));
     resetShipping();
   }, [hydrated, cart, products]);
-  const subtotal = items.reduce((s, x) => s + x.product.price * x.qty, 0);
-  // Frete grátis a partir do valor definido no painel (a opção de envio ainda é escolhida, mas sai por R$ 0).
-  const freeShipping = deliveryMode === "delivery" && freeShippingMin !== null && subtotal >= freeShippingMin - 0.001;
-  const missingForFreeShipping = freeShippingMin !== null && !freeShipping ? Math.max(0, freeShippingMin - subtotal) : 0;
-  const freight = deliveryMode === "pickup" ? 0 : (selectedShipping ? (freeShipping && isFreeShippingOption(selectedShipping) ? 0 : Number(selectedShipping.price)) : null);
+  const subtotal = Math.round(items.reduce((s, x) => s + x.product.price * x.qty, 0) * 100) / 100;
   const discount = coupon ? couponDiscount(coupon, subtotal) : 0;
+  const qualifyingSubtotal = Math.round((subtotal - discount) * 100) / 100;
+  const missingForShippingDiscount = shippingDiscount ? Math.max(0, shippingDiscount.minSubtotal - qualifyingSubtotal) : 0;
+  const shippingDiscountPercent = deliveryMode === "delivery" && missingForShippingDiscount === 0 ? shippingDiscount?.percent ?? 0 : 0;
+  const freight = deliveryMode === "pickup" ? 0 : selectedShipping
+    ? discountedFreight(selectedShipping.price, shippingDiscountPercent) : null;
   const total = subtotal - discount + (freight ?? 0);
   // Total pagando no Pix: produtos pelo preço do Pix; o cupom vale sobre esse valor (como no servidor).
   const pixSubtotal = items.reduce((s, x) => s + x.product.pixPrice * x.qty, 0);
   const pixDiscount = coupon && discount > 0 ? couponDiscount({ ...coupon, minSubtotal: null }, pixSubtotal) : 0;
   // Frete no Pix: leva só a taxa do Pix embutida (menor que a do cartão).
-  const pixFreight = freight && selectedShipping?.pixPrice !== undefined ? Number(selectedShipping.pixPrice) : freight;
+  const pixFreight = deliveryMode === "delivery" && selectedShipping
+    ? discountedFreight(selectedShipping.pixPrice ?? selectedShipping.price, shippingDiscountPercent) : freight;
   const pixTotal = Math.round((pixSubtotal - pixDiscount + (pixFreight ?? 0)) * 100) / 100;
 
   /** Estoque do tamanho escolhido; produtos sem tamanhos cadastrados não têm limite. */
@@ -276,7 +278,7 @@ export function useCart(storeId: string, products: Product[], freeShippingMin: n
   };
 
   return {
-    items, count, subtotal, freight, discount, total, pixTotal, freeShippingMin, freeShipping, missingForFreeShipping,
+    items, count, subtotal, freight, discount, total, pixTotal, shippingDiscount, shippingDiscountPercent, missingForShippingDiscount, qualifyingSubtotal,
     coupon, couponStatus, applyCoupon, removeCoupon, clearCart,
     addToCart, changeQty, canIncrease, removeItem,
     deliveryMode, setDeliveryMode,

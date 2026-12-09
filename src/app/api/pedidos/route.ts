@@ -12,7 +12,7 @@ import { getStore } from "@/stores";
 import { cleanSource } from "@/lib/traffic-source";
 import { cleanCpf, isValidCpf } from "@/lib/cpf";
 import { getPromotions } from "@/db/settings";
-import { hasFreeShipping, isFreeShippingOption } from "@/lib/promotions";
+import { discountedFreight } from "@/lib/promotions";
 import { markCartRecovered } from "@/db/recovery";
 import { notifySale } from "@/lib/order-email";
 import { notifyOrderPush } from "@/lib/push";
@@ -120,8 +120,6 @@ export async function POST(request: Request) {
   }
 
   const subtotal = round(items.reduce((sum, i) => sum + i.price * i.qty, 0));
-  // Frete grátis a partir do valor definido no painel (Promoções), só no PAC: a loja paga o frete.
-  if (!pickup && isFreeShippingOption(shipping) && hasFreeShipping(await getPromotions(), subtotal)) freight = 0;
   // Pix: os produtos saem pelo preço do Pix (só com a taxa do Pix); a diferença aparece como desconto.
   const productsTotal = paymentMethod === "pix" ? round(items.reduce((sum, i, idx) => sum + pixPrices[idx] * i.qty, 0)) : subtotal;
   const paymentDiscount = round(subtotal - productsTotal);
@@ -136,12 +134,15 @@ export async function POST(request: Request) {
   // Pagando online, não cobra um valor diferente do que o cliente viu no carrinho.
   if (online && couponError) return reply(409, { error: `Cupom não aplicado: ${couponError} Remova o cupom no carrinho para continuar.` });
 
+  const shippingDiscount = pickup ? null : (await getPromotions()).shippingDiscount;
   let discount = 0;
+  let qualifyingDiscount = 0;
   let couponCode: string | null = null;
   if (coupon && "coupon" in coupon) {
     if (await redeemCoupon(coupon.coupon.id)) {
       // O mínimo do cupom já foi conferido com o preço cheio; o desconto vale sobre o que o cliente paga nos produtos.
       discount = couponDiscount({ ...coupon.coupon, minSubtotal: null }, productsTotal);
+      qualifyingDiscount = couponDiscount(coupon.coupon, subtotal);
       couponCode = coupon.coupon.code;
     } else {
       couponError = "Este cupom já atingiu o limite de usos.";
@@ -149,6 +150,9 @@ export async function POST(request: Request) {
     }
   }
 
+  if (shippingDiscount && round(subtotal - qualifyingDiscount) >= shippingDiscount.minSubtotal) {
+    freight = discountedFreight(freight, shippingDiscount.percent);
+  }
   const total = round(productsTotal - discount + freight);
 
   const origin = cleanSource(body?.origin?.source, body?.origin?.campaign);

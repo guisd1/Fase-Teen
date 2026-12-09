@@ -23,7 +23,7 @@ const COLUMNS = [
   { key: "adOpens", label: "Por anúncio", hint: "Das visitas que chegaram direto no produto, quantas vieram de um anúncio (tráfego pago). Só funciona se o anúncio tiver os parâmetros de URL configurados (utm_medium=paid) ou for do Google Ads." },
   { key: "sold", label: "Vendidos", hint: "Quantidade de peças em pedidos confirmados: em preparação, enviados ou entregues. Pedidos aguardando confirmação ou cancelados não entram. Vale também para pedidos antigos." },
   { key: "revenue", label: "Faturado", hint: "Soma do valor das peças vendidas nos pedidos confirmados, pelo preço cobrado na compra. Não inclui o frete." },
-  { key: "profit", label: "Lucro", hint: "Lucro estimado das peças vendidas: o valor que entrou (com os descontos de cupom e do Pix), menos a taxa do Mercado Pago, menos o frete pago pela loja no frete grátis, menos o custo da peça cadastrado no produto. Aparece um traço quando o produto não tem custo cadastrado." }
+  { key: "profit", label: "Lucro", hint: "Lucro estimado das peças vendidas: o valor que entrou (com os descontos de cupom e do Pix), menos a taxa do Mercado Pago, menos a parte do frete paga pela loja, menos o custo da peça cadastrado no produto. Aparece um traço quando o produto não tem custo cadastrado." }
 ] as const;
 
 const TRAFFIC_HINT = "Mostra de onde veio cada visita: anúncio pago (com o nome da campanha), Instagram, Facebook, Google, WhatsApp, TikTok, outros sites ou direto. Direto é quem digitou o endereço ou abriu um link sem origem, como muitos links abertos pelo app do WhatsApp.";

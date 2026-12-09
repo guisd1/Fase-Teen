@@ -54,7 +54,7 @@ export async function saveHomeImages(images: HomeImages) {
     .onConflictDoUpdate({ target: settings.key, set: { value: images } });
 }
 
-// ---- Promoções (frete grátis, cupom da newsletter, lançamento) ----
+// ---- Promoções (desconto no frete, cupom da newsletter, lançamento) ----
 
 const PROMO_KEY = "promotions";
 
@@ -63,7 +63,9 @@ export const getPromotions = cache(async (): Promise<Promotions> => {
   const [row] = await getDb().select().from(settings).where(eq(settings.key, PROMO_KEY));
   if (!row) return DEFAULT_PROMOTIONS;
   const v = row.value as Partial<Promotions>;
-  const min = Number(v.freeShippingMin);
+  const shipping = v.shippingDiscount;
+  const minSubtotal = Number(shipping?.minSubtotal);
+  const percent = Number(shipping?.percent);
   const launch = v.launch && typeof v.launch.title === "string" && !Number.isNaN(Date.parse(v.launch.date)) ? v.launch : null;
   const f = v.flash;
   const flash = f && typeof f.text === "string" && !Number.isNaN(Date.parse(f.startsAt)) && !Number.isNaN(Date.parse(f.endsAt))
@@ -74,7 +76,8 @@ export const getPromotions = cache(async (): Promise<Promotions> => {
     }
     : null;
   return {
-    freeShippingMin: v.freeShippingMin === null || !Number.isFinite(min) || min <= 0 ? null : min,
+    shippingDiscount: Number.isFinite(minSubtotal) && minSubtotal > 0 && percent > 0 && percent < 100
+      ? { minSubtotal, percent } : null,
     welcomeCoupon: typeof v.welcomeCoupon === "string" && v.welcomeCoupon ? v.welcomeCoupon : null,
     launch,
     // Nunca salvo ainda: liga com o padrão (5).

@@ -439,19 +439,26 @@ export async function deleteWaitlistAction(id: number) {
   revalidatePath("/admin/avise-me");
 }
 
-// ---- Promoções (frete grátis, cupom da newsletter, lançamento) ----
+// ---- Promoções (desconto no frete, cupom da newsletter, lançamento) ----
 
 export async function savePromotionsAction(form: FormData) {
   await requireAdmin();
   const fail = (msg: string) => redirect(`/admin/promocoes?erro=${encodeURIComponent(msg)}`);
-  let freeShippingMin: number | null = null;
-  if (form.get("freeShippingOn") === "on") {
+  let shippingDiscount: Promotions["shippingDiscount"] = null;
+  if (form.get("shippingDiscountOn") === "on") {
+    let minSubtotal: number | null;
+    let percent: number | null;
     try {
-      freeShippingMin = toNumber(String(form.get("freeShippingMin") ?? ""), "Valor do frete grátis");
+      minSubtotal = toNumber(String(form.get("shippingDiscountMin") ?? ""), "Valor mínimo da compra");
+      percent = toNumber(String(form.get("shippingDiscountPercent") ?? ""), "Desconto no frete");
     } catch (error) {
       return fail((error as Error).message);
     }
-    if (!freeShippingMin || freeShippingMin <= 0) return fail("Informe a partir de qual valor o frete é grátis.");
+    if (minSubtotal === null || minSubtotal < 0.01 || Math.round(minSubtotal * 100) / 100 !== minSubtotal) {
+      return fail("Informe um valor mínimo válido em reais, com até duas casas decimais.");
+    }
+    if (percent === null || percent <= 0 || percent >= 100) return fail("Informe um percentual maior que 0% e menor que 100%.");
+    shippingDiscount = { minSubtotal, percent };
   }
   const welcomeCoupon = normalizeCode(form.get("welcomeCoupon")) || null;
   const title = String(form.get("launchTitle") ?? "").trim().slice(0, 80);
@@ -469,7 +476,7 @@ export async function savePromotionsAction(form: FormData) {
     if (!Number.isInteger(lowStockLimit) || lowStockLimit < 1 || lowStockLimit > 50) return fail("O limite do estoque baixo precisa ser um número inteiro de 1 a 50.");
   }
   const current = await getPromotions();
-  await savePromotions({ ...current, freeShippingMin, welcomeCoupon, launch, lowStockLimit });
+  await savePromotions({ ...current, shippingDiscount, welcomeCoupon, launch, lowStockLimit });
   refreshSite();
   redirect("/admin/promocoes?ok=1");
 }

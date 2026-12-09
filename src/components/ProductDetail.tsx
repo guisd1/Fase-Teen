@@ -172,7 +172,7 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
             {returnDays > 0 && (
               <li><Icon name="swap" /> <span>Troca de tamanho em até {returnDays} dias após receber. <Link href="/institucional/trocas">Ver política de troca</Link></span></li>
             )}
-            {promotions.freeShippingMin !== null && <li><Icon name="truck" /> <span>Frete grátis pelo PAC nas compras a partir de {money(promotions.freeShippingMin)}</span></li>}
+            {promotions.shippingDiscount && <li><Icon name="truck" /> <span>{String(promotions.shippingDiscount.percent).replace(".", ",")}% de desconto no frete em compras a partir de {money(promotions.shippingDiscount.minSubtotal)}</span></li>}
             {onlinePayments && (
               <li><Icon name="lock" /> <span>Compra 100% segura pelo Mercado Pago: Pix ou cartão{installments > 1 ? ` em até ${installments}x` : ""}. <Link href="/institucional/perguntas">Formas de pagamento</Link></span></li>
             )}

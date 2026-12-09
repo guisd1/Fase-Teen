@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Product } from "@/db/products";
 import type { ShippingOption } from "@/lib/shipping";
 import { cleanCep, formatCep, money } from "@/lib/format";
-import { isFreeShippingOption } from "@/lib/promotions";
+import { discountedFreight } from "@/lib/promotions";
 import { useShop } from "./ShopShell";
 import { Icon } from "./Icons";
 
@@ -22,7 +22,8 @@ export default function ProductShipping({ product }: { product: Product }) {
     if (!touched && cart.cep) setCep(cart.cep);
   }, [cart.cep, touched]);
 
-  const free = promotions.freeShippingMin !== null && product.price >= promotions.freeShippingMin - 0.001;
+  const promo = promotions.shippingDiscount;
+  const percent = promo && product.price >= promo.minSubtotal ? promo.percent : 0;
 
   const calculate = async () => {
     if (cep.length !== 8) {
@@ -75,7 +76,7 @@ export default function ProductShipping({ product }: { product: Product }) {
                 <strong>{o.company}{o.service ? ` • ${o.service}` : ""}</strong>
                 <small>{o.deliveryTime ? `Chega em até ${o.deliveryTime} dias úteis após a postagem` : "Prazo não informado"}</small>
               </span>
-              <b>{free && isFreeShippingOption(o) ? "Grátis" : money(o.price)}</b>
+              <b>{money(discountedFreight(o.price, percent))}</b>
             </li>
           ))}
         </ul>

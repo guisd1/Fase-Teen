@@ -42,14 +42,15 @@ export function itemProfits(order: OrderRow, costs: Map<number, number | null>, 
   const productsCharged = Math.max(0, order.subtotal - order.discount - order.paymentDiscount);
   const ratio = order.subtotal > 0 ? productsCharged / order.subtotal : 0;
   const feeFactor = 1 - feeOf(order, fees) / 100;
-  const freeShippingCost = order.deliveryMode !== "pickup" && order.freight === 0 ? order.shipping?.cost ?? order.shipping?.price ?? 0 : 0;
+  const shippingCost = order.shipping?.cost ?? order.shipping?.price ?? 0;
+  const shippingSubsidy = order.deliveryMode === "pickup" ? 0 : Math.max(0, shippingCost - order.freight * feeFactor);
   return order.items.map(i => {
     const value = i.price * i.qty;
     const share = order.subtotal > 0 ? value / order.subtotal : 0;
     const c = costs.get(i.productId);
     return {
       productId: i.productId,
-      profit: c === null || c === undefined ? null : round(value * ratio * feeFactor - freeShippingCost * share - c * i.qty)
+      profit: c === null || c === undefined ? null : round(value * ratio * feeFactor - shippingSubsidy * share - c * i.qty)
     };
   });
 }

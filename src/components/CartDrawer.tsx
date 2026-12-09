@@ -7,7 +7,7 @@ import { mainImage } from "@/lib/product-media";
 import { couponLabel } from "@/lib/coupon";
 import { Icon } from "./Icons";
 import { optimized } from "@/lib/image";
-import { flashLive, isFreeShippingOption } from "@/lib/promotions";
+import { discountedFreight, flashLive } from "@/lib/promotions";
 import { useShop } from "./ShopShell";
 import { CartFlashNote } from "./Countdown";
 
@@ -87,14 +87,14 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
         ) : (
           <div className="cart-footer">
             {flashInCart && <CartFlashNote endsAt={flash.endsAt} percent={flash.percent} />}
-            {cart.freeShippingMin !== null && (
-              <div className={`free-shipping ${cart.freeShipping ? "done" : ""}`}>
+            {cart.shippingDiscount && cart.deliveryMode === "delivery" && (
+              <div className={`free-shipping ${cart.shippingDiscountPercent ? "done" : ""}`}>
                 <p>
-                  {cart.freeShipping || cart.missingForFreeShipping === 0
-                    ? <><strong>Frete grátis</strong> garantido para este pedido!</>
-                    : <>Faltam <strong>{money(cart.missingForFreeShipping)}</strong> para ganhar <strong>frete grátis</strong></>}
+                  {cart.shippingDiscountPercent
+                    ? <>Você ganhou <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong>!</>
+                    : <>Faltam <strong>{money(cart.missingForShippingDiscount)}</strong> para ganhar <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong></>}
                 </p>
-                <div className="free-shipping-bar"><span style={{ width: `${Math.min(100, (cart.subtotal / cart.freeShippingMin) * 100)}%` }} /></div>
+                <div className="free-shipping-bar"><span style={{ width: `${Math.min(100, (cart.qualifyingSubtotal / cart.shippingDiscount.minSubtotal) * 100)}%` }} /></div>
               </div>
             )}
             <div className="shipping-box">
@@ -140,7 +140,7 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
                         <strong>{o.company}{o.service ? ` • ${o.service}` : ""}</strong>
                         <small>{o.deliveryTime ? `Prazo estimado: ${o.deliveryTime} dias úteis` : "Prazo não informado"}</small>
                       </div>
-                      <span className="shipping-price">{cart.freeShipping && isFreeShippingOption(o) ? <><s>{money(o.price)}</s> Grátis</> : money(o.price)}</span>
+                      <span className="shipping-price">{discountedFreight(o.price, cart.shippingDiscountPercent) < o.price && <><s>{money(o.price)}</s>{" "}</>}{money(discountedFreight(o.price, cart.shippingDiscountPercent))}</span>
                     </button>
                   ))}
                 </div>
@@ -153,7 +153,7 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
             )}
             <div className="totals-row freight-total-row">
               <span>Frete</span>
-              <strong>{cart.freight === null ? (cart.freeShipping ? "Grátis (escolha o envio)" : "A calcular") : cart.freight === 0 && cart.freeShipping ? "Grátis" : money(cart.freight)}</strong>
+              <strong>{cart.freight === null ? "A calcular" : money(cart.freight)}</strong>
             </div>
             <p className="mini-note">O valor do frete é calculado conforme o CEP e a opção de envio escolhida.</p>
           </div>
