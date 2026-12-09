@@ -4,6 +4,11 @@ import { coupons, type CouponRow, type NewCouponRow } from "./schema";
 import { normalizeCode, type CouponRule } from "@/lib/coupon";
 import { money } from "@/lib/format";
 
+export async function couponCodeExists(code: string) {
+  const [row] = await getDb().select({ id: coupons.id }).from(coupons).where(eq(coupons.code, code));
+  return Boolean(row);
+}
+
 /** Confere se o cupom pode ser usado agora. Devolve a regra ou o motivo de não valer. */
 export async function checkCoupon(rawCode: unknown, subtotal: number): Promise<{ coupon: CouponRow & CouponRule } | { error: string }> {
   const code = normalizeCode(rawCode);

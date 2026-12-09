@@ -231,7 +231,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || "Cupom inválido.");
-      setCoupon({ code: data.code, type: data.type, value: Number(data.value), minSubtotal: data.minSubtotal === null ? null : Number(data.minSubtotal) });
+      setCoupon({ code: data.code, type: data.type, value: Number(data.value), minSubtotal: data.minSubtotal === null ? null : Number(data.minSubtotal), firstVisit: data.firstVisit === true ? true : undefined });
       setCouponStatus("");
       return true;
     } catch (e) {

@@ -5,7 +5,7 @@ import { hasDatabase } from "@/db/client";
 import { cleanCep } from "@/lib/format";
 import { rateLimited } from "@/lib/redis";
 import { checkCoupon, redeemCoupon, releaseCoupon } from "@/db/coupons";
-import { couponDiscount, FIRST_VISIT_CODE, normalizeCode } from "@/lib/coupon";
+import { couponDiscount, isFirstVisitCode, normalizeCode } from "@/lib/coupon";
 import { checkFirstVisitCoupon, reserveFirstVisitCoupon } from "@/db/first-visit";
 import { QuoteError, quoteShipping } from "@/lib/shipping-quote";
 import { createCardCheckout, createPixPayment, mercadoPagoConfigured, saveLastError } from "@/lib/mercado-pago";
@@ -128,17 +128,22 @@ export async function POST(request: Request) {
   // Cupom: conferido de novo aqui (pode ter expirado desde que foi aplicado no carrinho).
   const customerDocument = pickup ? null : cleanCpf(body?.customer?.document);
   if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
-  const firstVisit = normalizeCode(body?.couponCode) === FIRST_VISIT_CODE;
+  const requestedCode = normalizeCode(body?.couponCode);
+  const promos = await getPromotions();
+  const firstVisit = isFirstVisitCode(requestedCode, promos.firstVisitCouponCode);
+  if (body?.firstVisitCoupon === true && !firstVisit) {
+    return reply(409, { couponChanged: true, error: "O código do cupom de primeira visita mudou. Remova o cupom no carrinho para continuar." });
+  }
   let coupon: Awaited<ReturnType<typeof checkCoupon | typeof checkFirstVisitCoupon>> | null = null;
   let couponError: string | null = null;
   if (body?.couponCode) {
-    coupon = firstVisit ? await checkFirstVisitCoupon(request) : await checkCoupon(body.couponCode, subtotal);
+    coupon = firstVisit ? await checkFirstVisitCoupon(request, requestedCode, promos) : await checkCoupon(requestedCode, subtotal);
     if ("error" in coupon) couponError = coupon.error;
   }
   // Pagando online, não cobra um valor diferente do que o cliente viu no carrinho.
-  if ((online || firstVisit) && couponError) return reply(409, { couponChanged: true, error: `Cupom não aplicado: ${couponError} Remova o cupom no carrinho para continuar.` });
+  if ((online || firstVisit || body?.firstVisitCoupon === true) && couponError) return reply(409, { couponChanged: true, error: `Cupom não aplicado: ${couponError} Remova o cupom no carrinho para continuar.` });
 
-  const shippingDiscount = pickup ? null : (await getPromotions()).shippingDiscount;
+  const shippingDiscount = pickup ? null : promos.shippingDiscount;
   let discount = 0;
   let qualifyingDiscount = 0;
   let couponCode: string | null = null;

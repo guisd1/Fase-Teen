@@ -52,6 +52,9 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
             <input type="checkbox" name="firstVisitOn" defaultChecked={promo.firstVisitCoupon?.active} />
             Exibir oferta de primeira visita
           </label>
+          <label>Nome do cupom (código)
+            <input name="firstVisitCode" defaultValue={promo.firstVisitCouponCode} maxLength={40} autoCapitalize="characters" />
+          </label>
           <div className="admin-grid-2">
             <label>Tipo de desconto
               <select name="firstVisitType" defaultValue={promo.firstVisitCoupon?.type ?? "percent"}>
@@ -63,7 +66,7 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
               <input name="firstVisitValue" inputMode="decimal" defaultValue={String(promo.firstVisitCoupon?.value ?? "").replace(".", ",")} />
             </label>
           </div>
-          <p className="admin-hint">A oferta aparece uma vez por navegador e IP. O cupom PRIMEIRAVISITA vale uma vez por IP e por cliente.</p>
+          <p className="admin-hint">A oferta aparece uma vez por navegador e IP. O cupom {promo.firstVisitCouponCode} vale uma vez por IP e por cliente.</p>
         </section>
 
         <section className="admin-card">

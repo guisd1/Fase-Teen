@@ -7,9 +7,13 @@ export interface CouponRule {
   type: "percent" | "fixed";
   value: number;
   minSubtotal: number | null;
+  firstVisit?: true;
 }
 
 export const normalizeCode = (code: unknown) => String(code ?? "").trim().toUpperCase().replace(/\s+/g, "").slice(0, 40);
+
+export const isFirstVisitCode = (code: string, configuredCode: string) =>
+  code === FIRST_VISIT_CODE || code === configuredCode;
 
 /** Desconto em reais sobre os produtos (o frete não entra). Zero se não atingir o mínimo. */
 export function couponDiscount(rule: CouponRule, subtotal: number) {

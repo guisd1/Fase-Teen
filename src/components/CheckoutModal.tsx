@@ -55,6 +55,7 @@ const orderBody = (cart: Cart, data: FormData, paymentMethod: PaymentChoice) => 
   address: { ...data, cep: cleanCep(data.cep) },
   shipping: cart.selectedShipping,
   couponCode: cart.discount > 0 ? cart.coupon?.code : undefined,
+  firstVisitCoupon: cart.discount > 0 && cart.coupon?.firstVisit,
   notes: data.notes,
   // De onde a cliente veio (anúncio, Instagram...), para o relatório do painel.
   origin: orderSource()
@@ -264,7 +265,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
       setNote(registered.orderError);
       return;
     }
-    if (!registered && cart.coupon?.code === FIRST_VISIT_CODE) {
+    if (!registered && (cart.coupon?.firstVisit || cart.coupon?.code === FIRST_VISIT_CODE)) {
       setSending(false);
       setNote("Não foi possível confirmar o cupom agora. Tente novamente ou remova o cupom no carrinho.");
       return;

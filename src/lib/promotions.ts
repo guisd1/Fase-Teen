@@ -1,9 +1,12 @@
+import { FIRST_VISIT_CODE } from "./coupon";
+
 /** Promoções da loja, editadas no painel (aba Promoções). Seguro para o navegador. */
 export interface Promotions {
   /** Desconto no frete para compras a partir do mínimo em produtos. */
   shippingDiscount: { minSubtotal: number; percent: number } | null;
   /** Código do cupom mostrado a quem assina a newsletter (null = sem cupom). */
   welcomeCoupon: string | null;
+  firstVisitCouponCode: string;
   firstVisitCoupon: { active: boolean; type: "percent" | "fixed"; value: number } | null;
   /** Próximo lançamento: contagem regressiva na página inicial. */
   launch: { title: string; date: string } | null;
@@ -26,7 +29,7 @@ export interface FlashSale {
   productIds: number[];
 }
 
-export const DEFAULT_PROMOTIONS: Promotions = { shippingDiscount: null, welcomeCoupon: "BEMVINDA10", firstVisitCoupon: null, launch: null, lowStockLimit: 5, flash: null };
+export const DEFAULT_PROMOTIONS: Promotions = { shippingDiscount: null, welcomeCoupon: "BEMVINDA10", firstVisitCouponCode: FIRST_VISIT_CODE, firstVisitCoupon: null, launch: null, lowStockLimit: 5, flash: null };
 
 /** A promoção relâmpago está valendo neste instante? */
 export const flashLive = (flash: FlashSale | null, now: number) =>

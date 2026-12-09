@@ -1,7 +1,8 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { and, eq, inArray } from "drizzle-orm";
-import { FIRST_VISIT_CODE, type CouponRule } from "@/lib/coupon";
+import { type CouponRule } from "@/lib/coupon";
+import type { Promotions } from "@/lib/promotions";
 import { getStore } from "@/stores";
 import { getDb, hasDatabase } from "./client";
 import { settings } from "./schema";
@@ -23,18 +24,19 @@ function key(kind: string, value: string) {
   return `first-visit:${getStore().id}:${kind}:${hash}`;
 }
 
-export async function checkFirstVisitCoupon(request: Request): Promise<{ coupon: CouponRule } | { error: string }> {
+export async function checkFirstVisitCoupon(request: Request, code: string, promotions: Promotions): Promise<{ coupon: CouponRule } | { error: string }> {
   const ipKey = visitorKey(request);
   if (!hasDatabase() || !ipKey) return { error: "Não foi possível confirmar a elegibilidade para o cupom de primeira visita." };
-  const promo = (await getPromotions()).firstVisitCoupon;
-  if (!promo?.active) return { error: "O cupom de primeira visita está indisponível." };
+  const promo = promotions.firstVisitCoupon;
+  if (!promo?.active || code !== promotions.firstVisitCouponCode) return { error: "O cupom de primeira visita está indisponível." };
   const [used] = await getDb().select({ key: settings.key }).from(settings).where(eq(settings.key, ipKey));
   if (used) return { error: "O cupom de primeira visita já foi usado nesta conexão." };
-  return { coupon: { code: FIRST_VISIT_CODE, type: promo.type, value: promo.value, minSubtotal: null } };
+  return { coupon: { code, type: promo.type, value: promo.value, minSubtotal: null, firstVisit: true } };
 }
 
 export async function showFirstVisitOffer(request: Request) {
-  const result = await checkFirstVisitCoupon(request);
+  const promos = await getPromotions();
+  const result = await checkFirstVisitCoupon(request, promos.firstVisitCouponCode, promos);
   if ("error" in result) return null;
   const ipKey = visitorKey(request);
   const [seen] = await getDb().insert(settings).values({ key: `${ipKey}:seen`, value: true })

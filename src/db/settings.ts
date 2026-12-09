@@ -5,6 +5,7 @@ import { settings } from "./schema";
 import { DEFAULT_FEES, NO_FEES, type PaymentFees } from "@/lib/pricing";
 import { mercadoPagoConfigured } from "@/lib/mercado-pago";
 import { EMPTY_HOME_IMAGES, type HomeImages } from "@/lib/home-images";
+import { FIRST_VISIT_CODE, normalizeCode } from "@/lib/coupon";
 import { DEFAULT_PROMOTIONS, type Promotions } from "@/lib/promotions";
 
 export type { HomeImages };
@@ -83,6 +84,7 @@ export const getPromotions = cache(async (): Promise<Promotions> => {
     shippingDiscount: Number.isFinite(minSubtotal) && minSubtotal > 0 && percent > 0 && percent < 100
       ? { minSubtotal, percent } : null,
     welcomeCoupon: typeof v.welcomeCoupon === "string" && v.welcomeCoupon ? v.welcomeCoupon : null,
+    firstVisitCouponCode: normalizeCode(v.firstVisitCouponCode) || FIRST_VISIT_CODE,
     firstVisitCoupon,
     launch,
     // Nunca salvo ainda: liga com o padrão (5).
