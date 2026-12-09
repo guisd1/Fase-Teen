@@ -12,13 +12,13 @@ import { optimized } from "@/lib/image";
 type Sort = "featured" | "price-low" | "price-high" | "name";
 
 /** Fotos do destaque do topo: com mais de uma, troca a cada 5 segundos. */
-function HeroSlides({ images, alt }: { images: string[]; alt: string }) {
+function HeroSlides({ images, alt, intervalSeconds }: { images: string[]; alt: string; intervalSeconds: number }) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
     if (images.length < 2) return;
-    const timer = setInterval(() => setIndex(i => (i + 1) % images.length), 5000);
+    const timer = setInterval(() => setIndex(i => (i + 1) % images.length), intervalSeconds * 1000);
     return () => clearInterval(timer);
-  }, [images.length]);
+  }, [images.length, intervalSeconds]);
   return (
     <div className="hero-card hero-slides">
       {images.map((src, i) => <img key={src} {...optimized(src, "(max-width: 760px) 70vw, 380px")} alt={i === index ? alt : ""} className={i === index ? "active" : ""} />)}
@@ -143,7 +143,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
           <div className="hero-pill">{t.hero.pill}</div>
           <div className="hero-card card-back" />
           {images.hero.length > 0 ? (
-            <HeroSlides images={images.hero} alt={store.name} />
+            <HeroSlides images={images.hero} alt={store.name} intervalSeconds={images.heroIntervalSeconds} />
           ) : t.hero.image ? (
             <img className="hero-card hero-image" src={t.hero.image} alt={store.name} />
           ) : (

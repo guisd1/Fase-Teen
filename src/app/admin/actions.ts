@@ -396,6 +396,8 @@ export async function saveHomeImagesAction(input: HomeImages): Promise<{ error?:
   const url = (u: unknown) => (typeof u === "string" && /^https:\/\/\S+$/.test(u) ? u : null);
   const images: HomeImages = {
     hero: (Array.isArray(input.hero) ? input.hero : []).map(url).filter((u): u is string => !!u).slice(0, 8),
+    heroIntervalSeconds: Number.isFinite(Number(input.heroIntervalSeconds))
+      ? Math.min(60, Math.max(2, Math.round(Number(input.heroIntervalSeconds)))) : 5,
     banner: url(input.banner),
     about: url(input.about)
   };

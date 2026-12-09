@@ -45,6 +45,8 @@ export const getHomeImages = cache(async (): Promise<HomeImages> => {
   const url = (u: unknown) => (typeof u === "string" && u.startsWith("https://") ? u : null);
   return {
     hero: Array.isArray(v.hero) ? v.hero.map(url).filter((u): u is string => !!u) : [],
+    heroIntervalSeconds: Number.isFinite(Number(v.heroIntervalSeconds))
+      ? Math.min(60, Math.max(2, Math.round(Number(v.heroIntervalSeconds)))) : EMPTY_HOME_IMAGES.heroIntervalSeconds,
     banner: url(v.banner),
     about: url(v.about)
   };

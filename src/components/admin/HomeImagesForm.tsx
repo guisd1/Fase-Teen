@@ -92,10 +92,16 @@ export default function HomeImagesForm({ initial, blobMode, defaultHero }: {
       <section className="admin-card">
         <h2>Destaque do topo</h2>
         <p className="admin-hint">
-          A foto grande ao lado do título da página inicial. Com mais de uma, elas se alternam sozinhas a cada
-          5 segundos, na ordem abaixo (arraste para mudar). Fotos em pé (retrato) ficam melhores.
+          A foto grande ao lado do título da página inicial. Com mais de uma, elas se alternam na ordem abaixo (arraste para mudar). Fotos em pé (retrato) ficam melhores.
           {defaultHero && " Sem nenhuma foto, aparece a logo."}
         </p>
+        <label>Trocar foto a cada (segundos)
+          <input
+            type="number" min={2} max={60} step={1}
+            value={images.heroIntervalSeconds}
+            onChange={e => setImages(i => ({ ...i, heroIntervalSeconds: Number(e.target.value) || 5 }))}
+          />
+        </label>
         <div className="admin-photos">
           {images.hero.map((src, i) => (
             <div
