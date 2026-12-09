@@ -16,11 +16,12 @@ function googleSiteVerification() {
 export function generateMetadata(): Metadata {
   const store = getStore();
   const google = googleSiteVerification();
+  const favicon = store.logo.favicon ?? store.logo.icon;
   return {
     title: store.meta.title,
     description: store.meta.description,
     metadataBase: new URL(store.siteUrl),
-    ...(store.logo.icon ? { icons: { icon: store.logo.icon, apple: store.logo.icon } } : {}),
+    ...(favicon ? { icons: { icon: favicon, apple: store.logo.icon } } : {}),
     ...(google ? { verification: { google } } : {})
   };
 }

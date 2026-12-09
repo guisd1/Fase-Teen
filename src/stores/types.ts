@@ -70,6 +70,8 @@ export interface StoreConfig {
     image?: string;
     /** Imagem alternativa para o cabeçalho da loja. */
     headerImage?: string;
+    /** Ícone alternativo para a aba do navegador. */
+    favicon?: string;
     /** Parte principal do logo em texto. */
     main: string;
     /** Parte menor, abaixo da principal. */
