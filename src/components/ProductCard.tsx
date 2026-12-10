@@ -9,11 +9,16 @@ import FavoriteButton from "./FavoriteButton";
 
 export const soldOut = (p: Product) => p.sizes.length > 0 && p.sizes.every(s => s.stock <= 0);
 
-export function PriceRow({ product }: { product: Product }) {
+export function PriceRow({ product, installments }: { product: Product; installments?: number }) {
+  const hasPix = product.pixPrice < product.price;
   return (
-    <div className="price-row">
-      <span className="price">{money(product.price)}</span>
-      {product.oldPrice && product.oldPrice > product.price ? <span className="old-price">{money(product.oldPrice)}</span> : null}
+    <div className="product-price-block">
+      {hasPix && <div className="pix-price-primary"><strong>{money(product.pixPrice)}</strong> <span>no Pix</span></div>}
+      <div className="price-row card-price-line">
+        <span className="price">{money(product.price)}</span>
+        {product.oldPrice && product.oldPrice > product.price ? <span className="old-price">{money(product.oldPrice)}</span> : null}
+        {installments && installments > 1 && <span className="installment-label">em até {installments}x sem juros</span>}
+      </div>
     </div>
   );
 }
@@ -41,11 +46,7 @@ export default function ProductCard({ product, installments }: { product: Produc
         {product.category && <div className="product-category">{product.category}</div>}
         <h3><Link href={href} onClick={clicked}>{product.name}</Link></h3>
         {product.reference && <div className="product-ref">Ref.: {product.reference}</div>}
-        <PriceRow product={product} />
-        <PixPrice product={product} />
-        {installments > 1 && (
-          <div className="installment">ou {installments}x de {money(product.price / installments)}*</div>
-        )}
+        <PriceRow product={product} installments={installments} />
       </div>
     </article>
   );

@@ -7,7 +7,7 @@ import type { ReviewSummary } from "@/db/reviews";
 import { Stars } from "./ProductReviews";
 import { money } from "@/lib/format";
 import ProductGallery from "./ProductGallery";
-import { PixPrice, PriceRow, soldOut } from "./ProductCard";
+import { PriceRow, soldOut } from "./ProductCard";
 import { useShop } from "./ShopShell";
 import { Icon } from "./Icons";
 import RelatedProducts from "./RelatedProducts";
@@ -88,12 +88,10 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
               <Stars value={reviewSummary.average} /> <small>({reviewSummary.total})</small>
             </a>
           )}
-          <PriceRow product={product} />
-          <PixPrice product={product} />
+          <PriceRow product={product} installments={installments} />
           {product.promo && (product.promo.endsAt
             ? <PromoCountdown percent={product.promo.percent} endsAt={product.promo.endsAt} />
             : <div className="promo-note">Promoção de {Math.round(product.promo.percent)}% off</div>)}
-          {installments > 1 && <div className="installment">ou {installments}x de {money(product.price / installments)}*</div>}
           {product.description && <p className="quick-desc">{product.description}</p>}
           {product.composition && (
             <div className="option-row">
