@@ -49,6 +49,7 @@ const faseTeen: StoreConfig = {
 
   commerce: {
     installments: 3,
+    maxInstallments: 18,
     shippingNote: "Enviado em até 1 dia útil. Pedidos feitos depois das 16h são postados no próximo dia útil.",
     sizeChartNote: "Confira as medidas antes de comprar. Se o tamanho não servir, você pode trocar por outro em até 7 dias após receber (o frete da troca é por conta da cliente).",
     returnDays: 7

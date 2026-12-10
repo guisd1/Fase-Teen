@@ -209,7 +209,7 @@ export async function POST(request: Request) {
       await pushNewOrder(order.id);
       return reply(200, { ...result, pix: paymentData });
     }
-    const card = await createCardCheckout({ code: order.code, token: order.publicToken, total, payer, description, installments: store.commerce.installments });
+    const card = await createCardCheckout({ code: order.code, token: order.publicToken, total, payer, description, installments: store.commerce.maxInstallments ?? store.commerce.installments });
     await setOrderPayment(order.id, { paymentId: null, paymentStatus: "aguardando", paymentData: { checkoutUrl: card.checkoutUrl } });
     await pushNewOrder(order.id);
     return reply(200, { ...result, checkoutUrl: card.checkoutUrl });

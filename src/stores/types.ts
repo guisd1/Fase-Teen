@@ -95,6 +95,8 @@ export interface StoreConfig {
   commerce: {
     /** Número de parcelas exibido no card do produto ("ou 3x de ..."). */
     installments: number;
+    /** Limite máximo enviado ao Checkout Pro; acima de installments há juros para o cliente. */
+    maxInstallments?: number;
     /** Prazo de postagem mostrado na página do produto. */
     shippingNote?: string;
     /** Aviso embaixo da tabela de medidas (ex.: regra de troca por tamanho). */
