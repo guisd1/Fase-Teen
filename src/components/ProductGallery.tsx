@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import type { Product } from "@/db/products";
 import { youtubeId } from "@/lib/youtube-id";
 import { imagesForColor } from "@/lib/product-media";
@@ -9,9 +9,6 @@ import YoutubeVideo from "./YoutubeVideo";
 import { optimized } from "@/lib/image";
 
 type Slide = { type: "image"; src: string } | { type: "youtube"; id: string };
-
-/** Quanto a janela de zoom amplia a foto. */
-const ZOOM = 2.5;
 
 /**
  * Galeria da página do produto, como no Mercado Livre: miniaturas ao lado,
@@ -25,21 +22,8 @@ export default function ProductGallery({ product, color }: { product: Product; c
   if (video) slides.push({ type: "youtube", id: video });
 
   const [index, setIndex] = useState(0);
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
-  // Proporção da foto: a janela de zoom usa a mesma, para não distorcer.
-  const [aspect, setAspect] = useState(0.8);
+  const [zoomed, setZoomed] = useState(false);
   const current = slides[index];
-
-  // Posição do mouse dentro da foto (0 a 1), limitada para o quadrado não sair da borda.
-  const track = (e: MouseEvent<HTMLImageElement>) => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const img = e.currentTarget;
-    const r = img.getBoundingClientRect();
-    if (img.naturalWidth) setAspect(img.naturalWidth / img.naturalHeight);
-    const half = 0.5 / ZOOM;
-    const clamp = (v: number) => Math.min(1 - half, Math.max(half, v));
-    setZoom({ x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) });
-  };
 
   return (
     <div className="gallery">
@@ -61,7 +45,7 @@ export default function ProductGallery({ product, color }: { product: Product; c
         </div>
       )}
 
-      <div className="gallery-frame">
+      <div className={`gallery-frame ${zoomed ? "is-zoomed" : ""}`}>
         {!current && <div className="gallery-empty">Sem foto</div>}
         {current?.type === "youtube" && (
           <YoutubeVideo id={current.id} aspect={product.videoAspect} title={`Vídeo: ${product.name}`} />
@@ -71,15 +55,9 @@ export default function ProductGallery({ product, color }: { product: Product; c
             <img
               {...optimized(current.src, "(max-width: 760px) 100vw, 480px")}
               alt={product.name}
-              onMouseMove={track}
-              onMouseLeave={() => setZoom(null)}
+              onClick={() => setZoomed(value => !value)}
             />
-            {zoom && (
-              <span
-                className="gallery-lens"
-                style={{ width: `${100 / ZOOM}%`, height: `${100 / ZOOM}%`, left: `${(zoom.x - 0.5 / ZOOM) * 100}%`, top: `${(zoom.y - 0.5 / ZOOM) * 100}%` }}
-              />
-            )}
+            <button className="gallery-zoom-toggle" type="button" onClick={() => setZoomed(value => !value)}>{zoomed ? "Fechar zoom" : "Ampliar"}</button>
           </div>
         )}
         {slides.length > 1 && (
@@ -89,18 +67,6 @@ export default function ProductGallery({ product, color }: { product: Product; c
         )}
       </div>
 
-      {zoom && current?.type === "image" && (
-        <div
-          className="gallery-zoom"
-          aria-hidden
-          style={{
-            backgroundImage: `url("${current.src}")`,
-            aspectRatio: String(aspect),
-            backgroundSize: `${ZOOM * 100}% ${ZOOM * 100}%`,
-            backgroundPosition: `${((zoom.x - 0.5 / ZOOM) / (1 - 1 / ZOOM)) * 100}% ${((zoom.y - 0.5 / ZOOM) / (1 - 1 / ZOOM)) * 100}%`
-          }}
-        />
-      )}
     </div>
   );
 }
