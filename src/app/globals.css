@@ -485,6 +485,7 @@ img { max-width: 100%; display: block; }
   background-color: white; background-repeat: no-repeat; border: 1px solid var(--line); border-radius: 12px;
   box-shadow: var(--shadow); pointer-events: none;
 }
+.gallery-lens, .gallery-zoom { display: none !important; }
 .gallery-dots { display: none; }
 .gallery-empty { color: var(--muted); font-size: 13px; }
 .share-btn { width: 100%; margin-top: 10px; }
