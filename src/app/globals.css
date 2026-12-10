@@ -458,7 +458,7 @@ img { max-width: 100%; display: block; }
 .product-page .quick-info h1 { font-family: var(--font-heading); font-size: 40px; line-height: 1.03; margin: 5px 0 15px; }
 /* Galeria (como no Mercado Livre): miniaturas, foto inteira num quadro e zoom ao lado */
 .product-page .quick-product { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-.gallery { position: sticky; top: 96px; align-self: start; display: flex; gap: 12px; padding: 45px 0 24px 24px; }
+.gallery { position: sticky; top: 96px; align-self: start; display: flex; gap: 12px; padding: 0 0 24px 24px; margin-top: -1px; }
 .gallery-thumbs { display: flex; flex-direction: column; gap: 8px; width: 58px; flex-shrink: 0; }
 .gallery-thumbs button {
   position: relative; width: 58px; height: 58px; padding: 3px; border: 1px solid var(--line); border-radius: 10px;
