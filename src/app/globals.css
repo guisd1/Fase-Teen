@@ -185,8 +185,7 @@ img { max-width: 100%; display: block; }
   position: relative; border-radius: 18px; background: #f7f4f5; aspect-ratio: 4 / 5; overflow: hidden;
   border: 1px solid #f0ebee;
 }
-.product-image-wrap img { width: 100%; height: 100%; object-fit: contain; background: #f7f4f5; transition: transform .35s ease; }
-.product-card:hover .product-image-wrap img { transform: scale(1.035); }
+.product-image-wrap img { width: 100%; height: 100%; object-fit: contain; object-position: center; background: #f7f4f5; }
 
 /* Carrossel de mídia (imagens + vídeo) do produto */
 .media-track { display: flex; width: 100%; height: 100%; transition: transform .3s ease; }
