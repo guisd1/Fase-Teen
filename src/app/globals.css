@@ -354,8 +354,9 @@ img { max-width: 100%; display: block; }
 .option-row span { display:block; font-size:12px; font-weight:800; margin-bottom:8px; }
 .option-chips { display:flex; flex-wrap:wrap; gap:7px; }
 .option-chip { border:1px solid var(--line); padding:9px 12px; border-radius:99px; background:white; font-size:12px; }
-.option-chip.active { border-color:var(--ink); background:var(--ink); color:white; }
-.quick-buy { width:100%; margin-top:20px; }
+.option-chip.active { border-color:var(--primary); background:var(--primary); color:white; }
+.quick-buy { width:100%; margin-top:20px; background:var(--primary); }
+.quick-buy:hover { background:var(--primary-dark); }
 
 .checkout-card { max-width:540px; padding:38px; }
 .checkout-intro { color:var(--muted); font-size:13px; margin:8px 0 20px; }
