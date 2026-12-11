@@ -210,7 +210,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
   );
 
   return (
-    <main id="inicio">
+    <main id={launchesFirst ? undefined : "inicio"}>
       {launchesFirst ? launches : hero}
 
       {!launchesFirst && countdown}

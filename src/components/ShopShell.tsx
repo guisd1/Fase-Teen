@@ -149,12 +149,15 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
   };
 
   const closeMenu = () => setMenuOpen(false);
+  const launchesAtHome = store.id === "fase-teen";
 
   return (
     <ShopContext.Provider value={{ store, products, now, cart, search, openCart: () => setCartOpen(true), promotions, onlinePayments, favorites, toggleFavorite, setWhatsappText }}>
-      {now !== null && promotions.flash && flashLive(promotions.flash, now)
-        ? <FlashBar flash={promotions.flash} />
-        : <div className="topbar">{t.topbar}</div>}
+      <div id={launchesAtHome ? "inicio" : undefined}>
+        {now !== null && promotions.flash && flashLive(promotions.flash, now)
+          ? <FlashBar flash={promotions.flash} />
+          : <div className="topbar">{t.topbar}</div>}
+      </div>
 
       <header className="header">
         <div className="header-inner">
@@ -162,7 +165,7 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
           <Logo store={store} href="/" header />
           <nav className={`nav ${menuOpen ? "open" : ""}`}>
             <Link href="/#inicio" onClick={closeMenu}>{t.nav.home}</Link>
-            <Link href="/#novidades" onClick={closeMenu}>{t.nav.news}</Link>
+            {!launchesAtHome && <Link href="/#novidades" onClick={closeMenu}>{t.nav.news}</Link>}
             <Link href="/#colecao" onClick={closeMenu}>{t.nav.collection}</Link>
             <Link href="/#sobre" onClick={closeMenu}>{t.nav.about}</Link>
             <Link href="/acompanhar" onClick={closeMenu}>Meu pedido</Link>
