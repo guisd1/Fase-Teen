@@ -39,7 +39,10 @@ export default function ProductCard({ product, installments }: { product: Produc
   const clicked = () => track("click", product.id);
   return (
     <article className="product-card">
-      <MediaCarousel product={product}>
+      <MediaCarousel
+        product={product}
+        imageLink={<Link className="product-image-link" href={href} onClick={clicked} aria-label={`Ver ${product.name}`} />}
+      >
         {badge && <span className={`badge ${promoBadge ? "badge-promo" : ""}`}>{badge}</span>}
         <FavoriteButton productId={product.id} />
         <Link className="quick-view" href={href} onClick={clicked}>Ver produto</Link>

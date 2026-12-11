@@ -18,13 +18,14 @@ function slidesFor(p: Product, color?: string | null): Slide[] {
   return slides;
 }
 
-export default function MediaCarousel({ product, color, className = "", playVideo = false, children }: {
+export default function MediaCarousel({ product, color, className = "", playVideo = false, imageLink, children }: {
   product: Product;
   /** Cor escolhida: mostra as fotos dessa variação primeiro. */
   color?: string | null;
   className?: string;
   /** true mostra os botões do vídeo (pausar, som); nos cards ele só toca, mudo. */
   playVideo?: boolean;
+  imageLink?: ReactNode;
   children?: ReactNode;
 }) {
   const slides = slidesFor(product, color);
@@ -43,6 +44,7 @@ export default function MediaCarousel({ product, color, className = "", playVide
         {slides.map((s, i) => (
           <div className="media-slide" key={i}>
             {s.type === "image" && <img {...optimized(s.src, "(max-width: 760px) 50vw, (max-width: 1220px) 25vw, 300px")} alt={product.name} loading="lazy" />}
+            {s.type === "image" && i === index && imageLink}
             {/* O vídeo só carrega quando a pessoa chega nele no carrossel. */}
             {s.type === "youtube" && (i === index
               ? <YoutubeVideo id={s.id} aspect={product.videoAspect} title={`Vídeo: ${product.name}`} controls={playVideo} />
