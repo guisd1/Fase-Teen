@@ -51,6 +51,7 @@ const orderBody = (cart: Cart, data: FormData, paymentMethod: PaymentChoice) => 
   paymentMethod,
   customer: { name: data.name, phone: data.phone, email: data.email, document: cart.deliveryMode === "delivery" ? cleanCpf(data.cpf) : undefined },
   items: cart.items.map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty })),
+  giftProductId: cart.gift?.productId ?? null,
   deliveryMode: cart.deliveryMode,
   address: { ...data, cep: cleanCep(data.cep) },
   shipping: cart.selectedShipping,
@@ -120,6 +121,7 @@ function orderMessage(store: StoreConfig, cart: Cart, data: FormData, order: Reg
     `Olá! Quero fazer um pedido na *${store.name}*.`,
     ...(order ? [`*Pedido nº ${order.code}*`] : []), "",
     "*Produtos:*", ...cart.items.map(x => `• ${withRef(x.product.name, x.product.reference)} | Tam. ${x.size} | Cor: ${x.color} | Qtd: ${x.qty} | ${money(x.product.price * x.qty)}`), "",
+    ...(cart.gift ? [`*Brinde:* ${withRef(cart.gift.product.name, cart.gift.product.reference)} • 1 un.`] : []),
     `*Subtotal:* ${money(cart.subtotal)}`,
     ...(discount > 0 ? [`*Cupom ${couponCode}:* − ${money(discount)}`] : []),
     `*Entrega:* ${delivery}`, `*TOTAL:* ${money(total)}`, "",
@@ -170,7 +172,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const [registered, setRegistered] = useState<{ key: string; order: Registered | null; url: string } | null>(null);
   const delivery = cart.deliveryMode === "delivery";
   // Mudar qualquer dado depois de registrar pede um novo registro (e uma nova mensagem).
-  const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code]);
+  const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code, cart.gift?.productId]);
   const ready = registered?.key === orderKey ? registered : null;
 
   const set = (field: keyof FormData) => (e: { target: { value: string } }) =>
@@ -263,6 +265,11 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
     if (registered && "orderError" in registered) {
       setSending(false);
       setNote(registered.orderError);
+      return;
+    }
+    if (!registered && cart.gift) {
+      setSending(false);
+      setNote("Não foi possível confirmar o brinde agora. Tente novamente.");
       return;
     }
     if (!registered && (cart.coupon?.firstVisit || cart.coupon?.code === FIRST_VISIT_CODE)) {

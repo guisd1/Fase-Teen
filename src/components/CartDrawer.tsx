@@ -44,7 +44,7 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
   onCheckout: () => void;
   cepInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
-  const { items, deliveryMode, selectedShipping } = cart;
+  const { items, gift, deliveryMode, selectedShipping } = cart;
   const { promotions: { flash }, now, onlinePayments } = useShop();
   const subtotal = onlinePayments ? cart.pixSubtotal : cart.subtotal;
   const discount = onlinePayments ? cart.pixDiscount : cart.discount;
@@ -96,6 +96,15 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
               </div>
             </div>
           ))}
+          {gift && (
+            <div className="cart-item">
+              <img {...optimized(mainImage(gift.product, gift.color), "80px")} alt="" />
+              <div>
+                <h4>{gift.product.name}</h4>
+                <div className="cart-item-price"><s>{money(gift.product.pixPrice)}</s> <strong className="cart-gift-label">Brinde</strong></div>
+              </div>
+            </div>
+          )}
         </div>
 
         {items.length === 0 ? (

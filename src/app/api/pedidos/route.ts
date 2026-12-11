@@ -18,6 +18,7 @@ import { markCartRecovered } from "@/db/recovery";
 import { notifySale } from "@/lib/order-email";
 import { notifyOrderPush } from "@/lib/push";
 import { adminGetOrder } from "@/db/orders";
+import { orderGift } from "@/lib/gift";
 import { stockProblem } from "@/lib/stock-check";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +64,10 @@ export async function POST(request: Request) {
   const rawItems: unknown[] = Array.isArray(body?.items) ? body.items.slice(0, 50) : [];
   if (!rawItems.length) return reply(400, { error: "Carrinho vazio." });
 
-  const catalog = await getShippingInfo([...new Set(rawItems.map(i => Number((i as { id?: unknown })?.id)).filter(Number.isInteger))]);
+  const promos = await getPromotions();
+  const ids = rawItems.map(i => Number((i as { id?: unknown })?.id)).filter(Number.isInteger);
+  if (promos.gift) ids.push(promos.gift.productId);
+  const catalog = await getShippingInfo([...new Set(ids)]);
   const items: OrderItem[] = [];
   // Preço do Pix de cada item (o pedido guarda o preço cheio, do cartão).
   const pixPrices: number[] = [];
@@ -85,6 +89,16 @@ export async function POST(request: Request) {
   // Estoque conferido agora (a página pode estar desatualizada): não aceita mais peças do que tem no tamanho.
   const outOfStock = stockProblem(items, catalog);
   if (outOfStock) return reply(409, { error: outOfStock, stockChanged: true });
+
+  const pixSubtotal = round(items.reduce((sum, i, index) => sum + pixPrices[index] * i.qty, 0));
+  const gift = orderGift(promos.gift, pixSubtotal, catalog, items);
+  if (body?.giftProductId !== undefined && body.giftProductId !== (gift?.productId ?? null)) {
+    return reply(409, { error: "O brinde mudou ou esgotou. Atualize a página e confira o carrinho.", stockChanged: true });
+  }
+  if (gift) {
+    const { product, ...line } = gift;
+    items.push({ ...line, name: product.name, reference: product.reference, price: 0, giftOriginalPrice: product.pixPrice });
+  }
 
   const pickup = body?.deliveryMode === "pickup";
   let address: OrderAddress | null = null;
@@ -122,14 +136,13 @@ export async function POST(request: Request) {
 
   const subtotal = round(items.reduce((sum, i) => sum + i.price * i.qty, 0));
   // Pix: os produtos saem pelo preço do Pix (só com a taxa do Pix); a diferença aparece como desconto.
-  const productsTotal = paymentMethod === "pix" ? round(items.reduce((sum, i, idx) => sum + pixPrices[idx] * i.qty, 0)) : subtotal;
+  const productsTotal = paymentMethod === "pix" ? pixSubtotal : subtotal;
   const paymentDiscount = round(subtotal - productsTotal);
 
   // Cupom: conferido de novo aqui (pode ter expirado desde que foi aplicado no carrinho).
   const customerDocument = pickup ? null : cleanCpf(body?.customer?.document);
   if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
   const requestedCode = normalizeCode(body?.couponCode);
-  const promos = await getPromotions();
   const firstVisit = isFirstVisitCode(requestedCode, promos.firstVisitCouponCode);
   if (body?.firstVisitCoupon === true && !firstVisit) {
     return reply(409, { couponChanged: true, error: "O código do cupom de primeira visita mudou. Remova o cupom no carrinho para continuar." });

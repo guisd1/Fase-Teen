@@ -95,6 +95,8 @@ export interface OrderItem {
   qty: number;
   /** Preço unitário no momento do pedido. */
   price: number;
+  /** Preço de referência exibido para um brinde incluído por R$ 0. */
+  giftOriginalPrice?: number;
 }
 
 export interface OrderAddress {

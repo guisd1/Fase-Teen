@@ -1,5 +1,6 @@
 "use client";
 
+import { orderGift } from "@/lib/gift";
 import { variantStock } from "@/lib/stock-check";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -33,7 +34,7 @@ interface SavedCheckout {
   address?: Address | null;
   coupon?: CouponRule | null;
   /** Frete cotado e escolhido (vale por 2 horas; some se o carrinho mudar). */
-  shipping?: { cep: string; options: ShippingOption[]; selectedId: string | null; at: number } | null;
+  shipping?: { cep: string; options: ShippingOption[]; selectedId: string | null; at: number; giftId?: number | null } | null;
 }
 
 const SHIPPING_TTL = 2 * 60 * 60 * 1000;
@@ -49,7 +50,7 @@ function readJson<T>(key: string, fallback: T): T {
 const sameLine = (a: CartItem, id: number, size: string, color: string) =>
   a.id === id && a.size === size && a.color === color;
 
-export function useCart(storeId: string, products: Product[], shippingDiscount: Promotions["shippingDiscount"]) {
+export function useCart(storeId: string, products: Product[], shippingDiscount: Promotions["shippingDiscount"], giftPromotion: Promotions["gift"]) {
   const cartKey = `${storeId}:cart`;
   const checkoutKey = `${storeId}:checkout`;
 
@@ -76,6 +77,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
     const sh = saved.shipping;
     if (sh && sh.cep === (saved.cep || "") && Date.now() - sh.at < SHIPPING_TTL && Array.isArray(sh.options)) {
       quotedCep.current = sh.cep;
+      quotedGift.current = sh.giftId ?? null;
       setShippingOptions(sh.options);
       setSelectedShipping(sh.options.find(o => o.id === sh.selectedId) ?? null);
     }
@@ -89,7 +91,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   useEffect(() => {
     if (!hydrated) return;
     const shipping = shippingOptions.length && quotedCep.current
-      ? { cep: quotedCep.current, options: shippingOptions, selectedId: selectedShipping?.id ?? null, at: Date.now() }
+      ? { cep: quotedCep.current, options: shippingOptions, selectedId: selectedShipping?.id ?? null, at: Date.now(), giftId: quotedGift.current }
       : null;
     localStorage.setItem(checkoutKey, JSON.stringify({ deliveryMode, cep, address, coupon, shipping }));
   }, [hydrated, checkoutKey, deliveryMode, cep, address, coupon, shippingOptions, selectedShipping]);
@@ -103,9 +105,11 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
 
   /** CEP usado na última cotação de frete. */
   const quotedCep = useRef("");
+  const quotedGift = useRef<number | null>(null);
 
   const resetShipping = () => {
     quotedCep.current = "";
+    quotedGift.current = null;
     setShippingOptions([]);
     setSelectedShipping(null);
   };
@@ -136,6 +140,11 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   const total = subtotal - discount + (freight ?? 0);
   // Total pagando no Pix: produtos pelo preço do Pix; o cupom vale sobre esse valor (como no servidor).
   const pixSubtotal = items.reduce((s, x) => s + x.product.pixPrice * x.qty, 0);
+  const gift = orderGift(giftPromotion, pixSubtotal, products, items.map(i => ({ ...i, productId: i.id })));
+  const giftId = gift?.productId ?? null;
+  useEffect(() => {
+    if (hydrated && quotedCep.current && quotedGift.current !== giftId) resetShipping();
+  }, [hydrated, giftId, shippingOptions]);
   const pixDiscount = coupon && discount > 0 ? couponDiscount({ ...coupon, minSubtotal: null }, pixSubtotal) : 0;
   // Frete no Pix: leva só a taxa do Pix embutida (menor que a do cartão).
   const pixFreight = deliveryMode === "delivery" && selectedShipping
@@ -272,13 +281,14 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
       const r = await fetch("/api/frete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postalCode: cep, items: cart.map(i => ({ id: i.id, quantity: i.qty })) })
+        body: JSON.stringify({ postalCode: cep, items: [...items.map(i => ({ id: i.id, quantity: i.qty })), ...(gift ? [{ id: gift.productId, quantity: 1 }] : [])] })
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || "Não foi possível calcular o frete.");
       const options: ShippingOption[] = Array.isArray(data.options) ? data.options : [];
       setShippingOptions(options);
       quotedCep.current = cep;
+      quotedGift.current = giftId;
       const reasons: string[] = Array.isArray(data.unavailable) ? data.unavailable : [];
       setShippingStatus(options.length
         ? "Escolha uma opção de envio:"
@@ -291,7 +301,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   };
 
   return {
-    items, count, subtotal, freight, discount, total, pixSubtotal, pixDiscount, pixFreight, pixTotal, shippingDiscount, shippingDiscountPercent, missingForShippingDiscount, qualifyingSubtotal,
+    items, gift, count, subtotal, freight, discount, total, pixSubtotal, pixDiscount, pixFreight, pixTotal, shippingDiscount, shippingDiscountPercent, missingForShippingDiscount, qualifyingSubtotal,
     coupon, couponStatus, applyCoupon, removeCoupon, clearCart,
     addToCart, changeQty, canIncrease, removeItem,
     deliveryMode, setDeliveryMode,

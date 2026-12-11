@@ -38,7 +38,7 @@ function orderHtml(order: OrderRow, headline: string) {
   const a = order.address;
   const items = order.items.map(i =>
     `<tr><td style="padding:6px 0">${i.qty}× ${esc(withRef(i.name, i.reference))}<br><small style="color:#777">${esc([i.size && `Tam. ${i.size}`, i.color].filter(Boolean).join(" • "))}</small></td>` +
-    `<td style="padding:6px 0;text-align:right;white-space:nowrap">${money(i.price * i.qty)}</td></tr>`
+    `<td style="padding:6px 0;text-align:right;white-space:nowrap">${i.giftOriginalPrice !== undefined ? "Brinde" : money(i.price * i.qty)}</td></tr>`
   ).join("");
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#2e1b35">
     <h2 style="margin:0 0 4px">${esc(headline)}</h2>

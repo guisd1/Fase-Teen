@@ -96,7 +96,7 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
     const box = option.packages[0];
     const a = order.address!;
     const store = getStore();
-    const insurance = Math.round(order.items.reduce((s, i) => s + i.price * i.qty, 0) * 100) / 100;
+    const insurance = Math.round(order.items.reduce((s, i) => s + (i.giftOriginalPrice ?? i.price) * i.qty, 0) * 100) / 100;
 
     const cart = await meApi<{ id: string; protocol?: string; price?: number | string }>("/me/cart", {
       service: Number(option.id),
@@ -105,7 +105,7 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
         name: order.customerName, phone: order.customerPhone, email: order.customerEmail, document: cpf,
         postalCode: a.cep, address: a.address, number: a.number, complement: a.complement, district: a.district, city: a.city, state: a.state
       }),
-      products: order.items.map(i => ({ name: withRef(i.name, i.reference).slice(0, 100), quantity: i.qty, unitary_value: i.price })),
+      products: order.items.map(i => ({ name: withRef(i.name, i.reference).slice(0, 100), quantity: i.qty, unitary_value: i.giftOriginalPrice ?? i.price })),
       volumes: [box],
       options: {
         insurance_value: insurance,

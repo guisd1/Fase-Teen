@@ -254,6 +254,7 @@ img { max-width: 100%; display: block; }
 .pix-price-primary strong { font-size: 1.2em; font-weight: 900; }
 .pix-price-primary span { font-weight: 700; }
 .cart-pix-price { color: #1f7a3d; }
+.cart-gift-label { margin-left: 6px; color: var(--primary-dark); }
 .card-price-line .price { font-size: 14px; font-weight: 800; }
 .installment-label { color: var(--muted); font-size: 11px; }
 .old-price { color: #9b9197; text-decoration: line-through; font-size: 12px; }

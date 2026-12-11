@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getPromotions } from "@/db/settings";
 import { adminListCoupons } from "@/db/coupons";
 import { adminListProducts } from "@/db/products";
-import { saveFlashSaleAction, savePromotionsAction } from "../../actions";
+import { saveFlashSaleAction, saveGiftPromotionAction, savePromotionsAction } from "../../actions";
 
 /** Data ISO → valor do campo datetime-local no horário de Brasília. */
 const brLocal = (iso: string) => new Date(new Date(iso).getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
@@ -27,6 +27,30 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
       </div>
       {query.ok && <p className="admin-ok">Promoções salvas! O site já está atualizado.</p>}
       {query.erro && <p className="admin-alert">{query.erro}</p>}
+
+      <form action={saveGiftPromotionAction} className="admin-form" id="brindes">
+        <section className="admin-card">
+          <h2>Brindes</h2>
+          <label className="admin-check">
+            <input type="checkbox" name="giftOn" defaultChecked={Boolean(promo.gift)} />
+            Adicionar um brinde automaticamente
+          </label>
+          <div className="admin-grid-2">
+            <label>Produto do brinde
+              <select name="giftProductId" defaultValue={promo.gift?.productId ?? ""}>
+                <option value="">Escolha um produto</option>
+                {shopProducts.map(p => <option key={p.id} value={p.id}>{p.name}{p.reference ? ` • Ref. ${p.reference}` : ""}</option>)}
+              </select>
+            </label>
+            <label>Valor mínimo em produtos (R$)
+              <input name="giftMinimum" inputMode="decimal"
+                defaultValue={promo.gift?.minSubtotal.toLocaleString("pt-BR", { useGrouping: false }) ?? "399,00"} />
+            </label>
+          </div>
+          <p className="admin-hint">Um brinde por pedido. O mínimo usa o subtotal dos produtos no Pix antes do cupom e do frete. O brinde depende da disponibilidade.</p>
+          <button className="btn btn-dark" type="submit">Salvar brinde</button>
+        </section>
+      </form>
 
       <form action={savePromotionsAction} className="admin-form">
         <section className="admin-card">

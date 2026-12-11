@@ -58,7 +58,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   <td>{i.size || "—"}</td>
                   <td>{i.color || "—"}</td>
                   <td>{i.qty}</td>
-                  <td>{money(i.price)}</td>
+                  <td>{i.giftOriginalPrice !== undefined ? "Brinde" : money(i.price)}</td>
                   <td>{money(i.price * i.qty)}</td>
                 </tr>
               ))}
