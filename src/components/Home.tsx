@@ -133,74 +133,102 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
 
   const card = (p: Product) => <ProductCard key={p.id} product={p} installments={store.commerce.installments} />;
 
+  const launchesFirst = store.id === "fase-teen";
+  const countdown = promotions.launch && <LaunchCountdown title={promotions.launch.title} date={promotions.launch.date} />;
+  const hero = (
+    <section className="hero">
+      <div className="hero-copy">
+        <p className="eyebrow">{t.hero.eyebrow}</p>
+        <h1>{t.hero.title}</h1>
+        <p className="hero-text">{t.hero.text}</p>
+        <div className="hero-buttons">
+          <a className="btn btn-dark" href="#colecao">{t.hero.primaryCta}</a>
+          <a className="btn btn-light" href="#novidades">{t.hero.secondaryCta}</a>
+        </div>
+      </div>
+      <div className="hero-art">
+        {images.hero.length > 0 ? (
+          <HeroSlides images={images.hero} alt={store.name} intervalSeconds={images.heroIntervalSeconds} />
+        ) : t.hero.image ? (
+          <img className="hero-card hero-image" src={t.hero.image} alt={store.name} />
+        ) : (
+          <>
+            <div className="hero-pill">{t.hero.pill}</div>
+            <div className="hero-card card-back" />
+            <div className={`hero-card card-front ${store.logo.subAlign === "right" ? "logo-sub-right" : ""}`}>
+              <span>{t.hero.cardTop}</span>
+              <strong>{t.hero.cardBottom}</strong>
+              <small>{t.hero.cardCaption}</small>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+  const benefits = (
+    <section className="benefits" aria-label={t.benefitsTitle ?? "Benefícios"}>
+      {t.benefitsTitle && <h2>{t.benefitsTitle}</h2>}
+      {t.benefits.map(b => (
+        <div key={b.title}><span><Icon name={b.icon} /></span><div><strong>{b.title}</strong><small>{b.text}</small></div></div>
+      ))}
+    </section>
+  );
+  const launches = (
+    <section className="section" id="novidades">
+      <div className="section-head">
+        <div>
+          {featured.length > 0 && <p className="eyebrow">{t.featured.eyebrow}</p>}
+          <h2>{featured.length > 0 ? t.featured.title : t.nav.news}</h2>
+        </div>
+        {products.length > 0 && <a className="text-link" href="#colecao">{t.featured.link}</a>}
+      </div>
+      {launchesFirst && countdown}
+      {launchProducts.length > 0
+        ? <div className="product-grid">{launchProducts.map(card)}</div>
+        : <p>Novidades chegando em breve.</p>}
+    </section>
+  );
+  const about = (
+    <section className="about" id="sobre">
+      {images.about
+        ? <img className="about-photo" {...optimized(images.about, "(max-width: 760px) 90vw, 340px")} alt={store.name} loading="lazy" />
+        : <div className="about-mark">{store.logo.icon ? <img src={store.logo.icon} alt="" /> : store.logo.monogram}</div>}
+      <div>
+        <p className="eyebrow">{t.about.eyebrow}</p>
+        <h2>{t.about.title}</h2>
+        {t.about.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+        <a className="btn btn-outline" href="#colecao">{t.about.cta}</a>
+      </div>
+    </section>
+  );
+
   return (
     <main id="inicio">
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">{t.hero.eyebrow}</p>
-          <h1>{t.hero.title}</h1>
-          <p className="hero-text">{t.hero.text}</p>
-          <div className="hero-buttons">
-            <a className="btn btn-dark" href="#colecao">{t.hero.primaryCta}</a>
-            <a className="btn btn-light" href="#novidades">{t.hero.secondaryCta}</a>
-          </div>
-        </div>
-        <div className="hero-art">
-          {images.hero.length > 0 ? (
-            <HeroSlides images={images.hero} alt={store.name} intervalSeconds={images.heroIntervalSeconds} />
-          ) : t.hero.image ? (
-            <img className="hero-card hero-image" src={t.hero.image} alt={store.name} />
-          ) : (
-            <>
-              <div className="hero-pill">{t.hero.pill}</div>
-              <div className="hero-card card-back" />
-              <div className={`hero-card card-front ${store.logo.subAlign === "right" ? "logo-sub-right" : ""}`}>
-                <span>{t.hero.cardTop}</span>
-                <strong>{t.hero.cardBottom}</strong>
-                <small>{t.hero.cardCaption}</small>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
+      {launchesFirst ? launches : hero}
 
-      {promotions.launch && <LaunchCountdown title={promotions.launch.title} date={promotions.launch.date} />}
+      {!launchesFirst && countdown}
 
-      <section className="benefits" aria-label={t.benefitsTitle ?? "Benefícios"}>
-        {t.benefitsTitle && <h2>{t.benefitsTitle}</h2>}
-        {t.benefits.map(b => (
-          <div key={b.title}><span><Icon name={b.icon} /></span><div><strong>{b.title}</strong><small>{b.text}</small></div></div>
-        ))}
-      </section>
+      {benefits}
 
-      <section className="section" id="novidades">
-        <div className="section-head">
+      {launchesFirst ? hero : launches}
+
+      {!launchesFirst && (
+        <section className="banner">
           <div>
-            {featured.length > 0 && <p className="eyebrow">{t.featured.eyebrow}</p>}
-            <h2>{featured.length > 0 ? t.featured.title : t.nav.news}</h2>
+            <p className="eyebrow">{t.banner.eyebrow}</p>
+            <h2>{t.banner.title}</h2>
+            <p>{t.banner.text}</p>
+            <a className="btn btn-dark" href="#colecao">{t.banner.cta}</a>
           </div>
-          {products.length > 0 && <a className="text-link" href="#colecao">{t.featured.link}</a>}
-        </div>
-        {launchProducts.length > 0
-          ? <div className="product-grid">{launchProducts.map(card)}</div>
-          : <p>Novidades chegando em breve.</p>}
-      </section>
-
-      <section className="banner">
-        <div>
-          <p className="eyebrow">{t.banner.eyebrow}</p>
-          <h2>{t.banner.title}</h2>
-          <p>{t.banner.text}</p>
-          <a className="btn btn-dark" href="#colecao">{t.banner.cta}</a>
-        </div>
-        {images.banner ? (
-          <img className="banner-photo" {...optimized(images.banner, "(max-width: 760px) 100vw, 380px")} alt="" loading="lazy" />
-        ) : (
-          <div className="banner-stickers">
-            {t.banner.stickers.map(s => <span key={s}>{s}</span>)}
-          </div>
-        )}
-      </section>
+          {images.banner ? (
+            <img className="banner-photo" {...optimized(images.banner, "(max-width: 760px) 100vw, 380px")} alt="" loading="lazy" />
+          ) : (
+            <div className="banner-stickers">
+              {t.banner.stickers.map(s => <span key={s}>{s}</span>)}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="section collection-section" id="colecao">
         <div className="section-head">
@@ -260,6 +288,8 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
         )}
       </section>
 
+      {launchesFirst && about}
+
       {photos.length > 0 && (
         <section className="section customer-photos">
           <div className="section-head">
@@ -279,17 +309,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
         </section>
       )}
 
-      <section className="about" id="sobre">
-        {images.about
-          ? <img className="about-photo" {...optimized(images.about, "(max-width: 760px) 90vw, 340px")} alt={store.name} loading="lazy" />
-          : <div className="about-mark">{store.logo.icon ? <img src={store.logo.icon} alt="" /> : store.logo.monogram}</div>}
-        <div>
-          <p className="eyebrow">{t.about.eyebrow}</p>
-          <h2>{t.about.title}</h2>
-          {t.about.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
-          <a className="btn btn-outline" href="#colecao">{t.about.cta}</a>
-        </div>
-      </section>
+      {!launchesFirst && about}
 
       <section className="newsletter" id="newsletter">
         <div>
