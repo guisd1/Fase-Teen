@@ -225,6 +225,7 @@ img { max-width: 100%; display: block; }
 .price-row { display:flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
 .pix-price-primary { color: color-mix(in srgb, var(--accent) 72%, black); font-size: 20px; line-height: 1.1; }
 .pix-price-primary strong { font-size: 1.2em; font-weight: 900; }
+.pix-price-primary strong, .pix-price strong { color: #ff8500; }
 .pix-price-primary span { font-weight: 700; }
 .card-price-line .price { font-size: 14px; font-weight: 800; }
 .installment-label { color: var(--muted); font-size: 11px; }
