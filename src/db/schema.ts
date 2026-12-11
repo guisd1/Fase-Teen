@@ -21,11 +21,16 @@ export interface ProductSize {
  * Tabela de medidas da peça: uma coluna por medida (Busto, Cintura...) e uma
  * linha por tamanho, com os valores na ordem das colunas.
  */
-export interface SizeChart {
+export interface SizeChartPiece {
+  title?: string;
   columns: string[];
   rows: { size: string; values: string[] }[];
   /** Observação abaixo da tabela (ex.: "Medidas da peça em cm, deitada"). */
   note?: string;
+}
+
+export interface SizeChart extends SizeChartPiece {
+  secondPiece?: SizeChartPiece;
 }
 
 /*

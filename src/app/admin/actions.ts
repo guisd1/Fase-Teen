@@ -18,7 +18,7 @@ import { buyLabel, cancelLabel, labelOptions, printLabel, refreshLabel } from "@
 import { deleteAbandonedCart, deleteWaitlist, markCartContacted, markWaitlistNotified } from "@/db/recovery";
 import type { FlashSale, Promotions } from "@/lib/promotions";
 import { parseFee, priceFromMarkup, type MarkupType } from "@/lib/pricing";
-import type { NewProductRow, ProductImage, ProductSize, SizeChart } from "@/db/schema";
+import type { NewProductRow, ProductImage, ProductSize, SizeChart, SizeChartPiece } from "@/db/schema";
 import { isOrderStatus, type OrderStatus } from "@/lib/order-status";
 
 // ---- Login ----
@@ -118,7 +118,7 @@ function pricing(input: ProductInput) {
 }
 
 /** Limpa a tabela de medidas: tira colunas sem nome e devolve null se não sobrar nenhum valor. */
-function cleanSizeChart(chart: SizeChart | null): SizeChart | null {
+function cleanSizeChartPiece(chart: SizeChartPiece | null | undefined): SizeChartPiece | null {
   if (!chart) return null;
   const cut = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
   const keep = chart.columns.map((c, i) => ({ name: cut(c, 30), i })).filter(c => c.name).slice(0, 8);
@@ -128,7 +128,15 @@ function cleanSizeChart(chart: SizeChart | null): SizeChart | null {
     .slice(0, 30);
   if (!keep.length || !rows.length) return null;
   const note = cut(chart.note, 200);
-  return { columns: keep.map(c => c.name), rows, ...(note && { note }) };
+  const title = cut(chart.title, 60);
+  return { columns: keep.map(c => c.name), rows, ...(note && { note }), ...(title && { title }) };
+}
+
+function cleanSizeChart(chart: SizeChart | null): SizeChart | null {
+  const first = cleanSizeChartPiece(chart);
+  const second = cleanSizeChartPiece(chart?.secondPiece);
+  if (!first) return second;
+  return second ? { ...first, secondPiece: second } : first;
 }
 
 /** Data e hora do formulário (horário de Brasília) ou null. */

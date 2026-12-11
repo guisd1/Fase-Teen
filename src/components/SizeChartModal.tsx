@@ -32,19 +32,24 @@ export default function SizeChartModal({ chart, size, productName, note, onClose
           <button className="close-btn" type="button" aria-label="Fechar" onClick={onClose}>×</button>
         </div>
         <p className="size-modal-product">{productName}</p>
-        <div className="size-chart-scroll">
-          <table>
-            <thead><tr><th>Tamanho</th>{chart.columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
-            <tbody>
-              {chart.rows.map(r => (
-                <tr key={r.size} className={r.size === size ? "active" : ""}>
-                  <td>{r.size}</td>{r.values.map((v, i) => <td key={i}>{v || "–"}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {chart.note && <p>{chart.note}</p>}
+        {(chart.secondPiece ? [chart, chart.secondPiece] : [chart]).map((piece, i) => (
+          <section className="size-modal-piece" key={i}>
+            {(piece.title || chart.secondPiece) && <h4>{piece.title || (i === 0 ? "Primeira peça" : "Segunda peça")}</h4>}
+            <div className="size-chart-scroll">
+              <table>
+                <thead><tr><th scope="col">Tamanho</th>{piece.columns.map((c, column) => <th scope="col" key={column}>{c}</th>)}</tr></thead>
+                <tbody>
+                  {piece.rows.map(r => (
+                    <tr key={r.size} className={r.size === size ? "active" : ""}>
+                      <td>{r.size}</td>{r.values.map((v, column) => <td key={column}>{v || "–"}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {piece.note && <p>{piece.note}</p>}
+          </section>
+        ))}
         <p>{note}</p>
       </div>
     </div>

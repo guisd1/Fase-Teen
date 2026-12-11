@@ -793,6 +793,8 @@ img { max-width: 100%; display: block; }
 .size-modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: white; border-radius: 20px; padding: 18px 20px 22px; font-size: 13px; box-shadow: var(--shadow); }
 .size-modal .drawer-head { padding: 0; margin-bottom: 4px; border: 0; }
 .size-modal-product { color: var(--muted); margin-bottom: 12px; }
+.size-modal-piece + .size-modal-piece { margin-top: 20px; }
+.size-modal-piece h4 { margin-bottom: 6px; font-size: 15px; }
 .size-modal table { width: 100%; border-collapse: collapse; text-align: center; }
 .size-modal th, .size-modal td { padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .size-modal th { font-size: 12px; font-weight: 800; }
