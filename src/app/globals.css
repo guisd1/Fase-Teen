@@ -568,9 +568,9 @@ img { max-width: 100%; display: block; }
 @media (max-width: 760px) {
   .product-page { padding: 16px 12px 30px; }
   .product-page .quick-info h1 { font-size: 32px; }
-  .product-page .quick-product { grid-template-columns: 1fr; }
-  .gallery { position: relative; top: auto; flex-direction: column-reverse; padding: 28px 12px 0; }
-  .gallery-thumbs { flex-direction: row; width: auto; overflow-x: auto; }
+  .product-page .quick-product { grid-template-columns: minmax(0, 1fr); }
+  .gallery { position: relative; top: auto; min-width: 0; flex-direction: column-reverse; padding: 28px 12px 0; }
+  .gallery-thumbs { flex-direction: row; width: 100%; min-width: 0; overflow-x: auto; }
   .gallery-thumbs button { flex-shrink: 0; }
   .gallery-frame { width: 100%; height: auto; }
   .gallery-photo img { max-height: none; cursor: default; }
