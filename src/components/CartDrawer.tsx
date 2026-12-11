@@ -45,7 +45,8 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
   cepInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const { items, gift, deliveryMode, selectedShipping } = cart;
-  const { promotions: { flash }, now, onlinePayments } = useShop();
+  const { promotions: { flash, gift: giftPromotion }, products, now, onlinePayments } = useShop();
+  const giftProduct = giftPromotion && products.find(p => p.id === giftPromotion.productId);
   const subtotal = onlinePayments ? cart.pixSubtotal : cart.subtotal;
   const discount = onlinePayments ? cart.pixDiscount : cart.discount;
   const freight = onlinePayments ? cart.pixFreight : cart.freight;
@@ -59,7 +60,12 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
       <aside className={`cart-drawer ${open ? "open" : ""}`} aria-label="Carrinho">
         <div className="cart-drawer-top">
           <div className="drawer-head">
-            <h3>Seu carrinho</h3>
+            <div className="cart-drawer-heading">
+              <h3>Seu carrinho</h3>
+              {giftPromotion && giftProduct && (
+                <p className="cart-gift-offer">Ganhe {giftProduct.name} a partir de {money(giftPromotion.minSubtotal)}.</p>
+              )}
+            </div>
             <button className="close-btn" type="button" onClick={onClose}>×</button>
           </div>
 

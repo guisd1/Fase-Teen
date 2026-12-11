@@ -345,6 +345,8 @@ img { max-width: 100%; display: block; }
 .cart-drawer.open { transform: translateX(0); }
 .drawer-head { display:flex; justify-content:space-between; align-items:center; padding:22px; border-bottom:1px solid var(--line); }
 .drawer-head h3 { font-family:var(--font-heading); font-size:28px; }
+.cart-drawer-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.cart-gift-offer { color: var(--primary-dark); font-size: 12px; font-weight: 700; line-height: 1.3; margin-right: 8px; }
 .close-btn, .modal-close {
   border:0; background:transparent; font-size:30px; line-height:1; width:40px; height:40px;
   display:grid; place-items:center; border-radius:50%;
