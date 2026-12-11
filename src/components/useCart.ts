@@ -291,7 +291,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   };
 
   return {
-    items, count, subtotal, freight, discount, total, pixTotal, shippingDiscount, shippingDiscountPercent, missingForShippingDiscount, qualifyingSubtotal,
+    items, count, subtotal, freight, discount, total, pixSubtotal, pixDiscount, pixFreight, pixTotal, shippingDiscount, shippingDiscountPercent, missingForShippingDiscount, qualifyingSubtotal,
     coupon, couponStatus, applyCoupon, removeCoupon, clearCart,
     addToCart, changeQty, canIncrease, removeItem,
     deliveryMode, setDeliveryMode,

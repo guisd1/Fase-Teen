@@ -75,7 +75,7 @@ const faseTeen: StoreConfig = {
     benefitsTitle: "Benefícios especiais de lançamento",
     benefits: [
       { icon: "percent", title: "10% OFF na primeira compra", text: "Independentemente do valor da compra." },
-      { icon: "truck", title: "50% de desconto no frete", text: "Nas compras acima de R$ 300,00." },
+      { icon: "truck", title: "50% de desconto no frete", text: "Nas compras a partir de R$ 299,00." },
       { icon: "bag", title: "Sacola especial de brinde", text: "Nas compras acima de R$ 299,00." },
       { icon: "gift", title: "Garrafinha exclusiva de brinde", text: "Nas compras acima de R$ 399,00." }
     ],

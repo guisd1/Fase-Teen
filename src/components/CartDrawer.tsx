@@ -45,7 +45,11 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
   cepInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const { items, deliveryMode, selectedShipping } = cart;
-  const { promotions: { flash }, now } = useShop();
+  const { promotions: { flash }, now, onlinePayments } = useShop();
+  const subtotal = onlinePayments ? cart.pixSubtotal : cart.subtotal;
+  const discount = onlinePayments ? cart.pixDiscount : cart.discount;
+  const freight = onlinePayments ? cart.pixFreight : cart.freight;
+  const total = onlinePayments ? cart.pixTotal : cart.total;
   const flashInCart = flash && now !== null && flashLive(flash, now) && items.some(x => flash.productIds.includes(x.id));
   const delivery = deliveryMode === "delivery";
 
@@ -80,7 +84,9 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
                 <h4>{x.product.name}</h4>
                 {x.product.reference && <small className="item-ref">Ref.: {x.product.reference}</small>}
                 <small>Tamanho: {x.size || "-"} • Cor: {x.color || "-"}</small>
-                <div className="cart-item-price">{money(x.product.price)}</div>
+                <div className={`cart-item-price ${onlinePayments ? "cart-pix-price" : ""}`}>
+                  {money(onlinePayments ? x.product.pixPrice : x.product.price)}{onlinePayments && " no Pix"}
+                </div>
                 <div className="qty">
                   <button type="button" onClick={() => cart.changeQty(x, -1)}>−</button>
                   <strong>{x.qty}</strong>
@@ -134,31 +140,35 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
               <p className="shipping-status">{cart.shippingStatus}</p>
               {delivery && (
                 <div className="shipping-options">
-                  {cart.shippingOptions.map(o => (
-                    <button
-                      key={o.id}
-                      className={`shipping-option ${selectedShipping?.id === o.id ? "selected" : ""}`}
-                      type="button"
-                      onClick={() => cart.setSelectedShipping(o)}
-                    >
-                      <div>
-                        <strong>{o.company}{o.service ? ` • ${o.service}` : ""}</strong>
-                        <small>{o.deliveryTime ? `Prazo estimado: ${o.deliveryTime} dias úteis` : "Prazo não informado"}</small>
-                      </div>
-                      <span className="shipping-price">{discountedFreight(o.price, cart.shippingDiscountPercent) < o.price && <><s>{money(o.price)}</s>{" "}</>}{money(discountedFreight(o.price, cart.shippingDiscountPercent))}</span>
-                    </button>
-                  ))}
+                  {cart.shippingOptions.map(o => {
+                    const price = onlinePayments ? o.pixPrice ?? o.price : o.price;
+                    const discounted = discountedFreight(price, cart.shippingDiscountPercent);
+                    return (
+                      <button
+                        key={o.id}
+                        className={`shipping-option ${selectedShipping?.id === o.id ? "selected" : ""}`}
+                        type="button"
+                        onClick={() => cart.setSelectedShipping(o)}
+                      >
+                        <div>
+                          <strong>{o.company}{o.service ? ` • ${o.service}` : ""}</strong>
+                          <small>{o.deliveryTime ? `Prazo estimado: ${o.deliveryTime} dias úteis` : "Prazo não informado"}</small>
+                        </div>
+                        <span className="shipping-price">{discounted < price && <><s>{money(price)}</s>{" "}</>}{money(discounted)}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
             <CouponBox cart={cart} />
-            <div className="totals-row"><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></div>
-            {cart.discount > 0 && (
-              <div className="totals-row discount-row"><span>Desconto ({cart.coupon?.code})</span><strong>− {money(cart.discount)}</strong></div>
+            <div className="totals-row"><span>{onlinePayments ? "Subtotal no Pix" : "Subtotal"}</span><strong>{money(subtotal)}</strong></div>
+            {discount > 0 && (
+              <div className="totals-row discount-row"><span>Desconto ({cart.coupon?.code})</span><strong>− {money(discount)}</strong></div>
             )}
             <div className="totals-row freight-total-row">
               <span>Frete</span>
-              <strong>{cart.freight === null ? "A calcular" : money(cart.freight)}</strong>
+              <strong>{freight === null ? "A calcular" : money(freight)}</strong>
             </div>
             <p className="mini-note">O valor do frete é calculado conforme o CEP e a opção de envio escolhida.</p>
           </div>
@@ -167,7 +177,10 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
         {items.length > 0 && (
           // Total e botão sempre visíveis no rodapé, mesmo rolando o carrinho.
           <div className="cart-checkout-bar">
-            <div className="totals-row grand-total-row"><span>Total</span><strong>{money(cart.total)}</strong></div>
+            <div className={`totals-row grand-total-row ${onlinePayments ? "cart-pix-price" : ""}`}>
+              <span>{onlinePayments ? "Total no Pix" : "Total"}{freight === null && " (sem frete)"}</span>
+              <strong>{money(total)}</strong>
+            </div>
             <button className="btn btn-dark full" type="button" onClick={onCheckout}>Finalizar pedido</button>
           </div>
         )}
