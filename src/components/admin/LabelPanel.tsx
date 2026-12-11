@@ -14,6 +14,7 @@ const STATUS: Record<string, string> = {
   pending: "Aguardando pagamento",
   paid: "Paga, gerando",
   generated: "Pronta para imprimir e postar",
+  received: "Recebida no ponto de envio",
   posted: "Postada",
   delivered: "Entregue",
   canceled: "Cancelada",
@@ -111,7 +112,7 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
                 {busy ? "Aguarde..." : active.status === "cart" ? "Pagar e gerar etiqueta" : "Gerar etiqueta"}
               </button>
             )}
-            {["generated", "posted", "delivered"].includes(active.status) && (
+            {["paid", "pending", "generated", "received", "posted", "delivered"].includes(active.status) && (
               <>
                 <button className="btn btn-dark" type="button" disabled={busy} onClick={print}>
                   {busy ? "Aguarde..." : "Gerar link de impressão"}
