@@ -160,7 +160,7 @@ export default async function IntegrationsPage({ searchParams }: {
           </span>
         </div>
         <p>
-          Pix com QR Code e cartão de crédito em até {store.commerce.installments}x. Pedido pago vai sozinho para &quot;Em preparação&quot;.
+          Pix com QR Code e cartão de crédito. O site anuncia até {store.commerce.installments}x sem acréscimo. Pedido pago vai sozinho para &quot;Em preparação&quot;.
         </p>
         {!mpReady ? (
           <div className="admin-alert">

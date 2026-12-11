@@ -385,7 +385,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
                   <b>{money(cart.pixTotal)}</b>
                 </button>
                 <button type="button" role="radio" aria-checked={method === "card"} className={`pay-option ${method === "card" ? "active" : ""}`} onClick={() => setMethod("card")}>
-                  <span><strong>Cartão de crédito</strong>{store.commerce.installments > 1 && <em>em até {store.commerce.installments}x</em>}</span>
+                  <span><strong>Cartão de crédito</strong>{store.commerce.installments > 1 && <em>em até {store.commerce.installments}x sem acréscimo</em>}</span>
                   <b>{money(cart.total)}</b>
                 </button>
                 <button type="button" role="radio" aria-checked={method === "whatsapp"} className={`pay-option ${method === "whatsapp" ? "active" : ""}`} onClick={() => setMethod("whatsapp")}>

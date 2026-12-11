@@ -176,7 +176,7 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
             )}
             {promotions.shippingDiscount && <li><Icon name="truck" /> <span>{String(promotions.shippingDiscount.percent).replace(".", ",")}% de desconto no frete em compras a partir de {money(promotions.shippingDiscount.minSubtotal)}</span></li>}
             {onlinePayments && (
-              <li><Icon name="lock" /> <span>Compra 100% segura pelo Mercado Pago: Pix ou cartão{installments > 1 ? ` em até ${installments}x` : ""}. <Link href="/institucional/perguntas">Formas de pagamento</Link></span></li>
+              <li><Icon name="lock" /> <span>Compra 100% segura pelo Mercado Pago: Pix ou cartão{installments > 1 ? ` em até ${installments}x sem acréscimo` : ""}. <Link href="/institucional/perguntas">Formas de pagamento</Link></span></li>
             )}
             {store.commerce.shippingNote && <li><Icon name="bag" /> <span>{store.commerce.shippingNote}</span></li>}
           </ul>

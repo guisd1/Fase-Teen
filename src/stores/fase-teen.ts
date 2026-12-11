@@ -52,13 +52,13 @@ const faseTeen: StoreConfig = {
   commerce: {
     installments: 3,
     maxInstallments: 18,
-    shippingNote: "Enviado em até 1 dia útil. Pedidos feitos depois das 16h são postados no próximo dia útil.",
+    shippingNote: "Enviado em até 3 dias úteis.",
     sizeChartNote: "Confira as medidas antes de comprar. Se o tamanho não servir, você pode trocar por outro em até 7 dias após receber (o frete da troca é por conta da cliente).",
     returnDays: 7
   },
 
   texts: {
-    topbar: "NOVA COLEÇÃO NO AR • ENVIO PARA TODO O BRASIL • POSTAGEM EM ATÉ 1 DIA ÚTIL",
+    topbar: "NOVA COLEÇÃO NO AR • ENVIO PARA TODO O BRASIL • POSTAGEM EM ATÉ 3 DIAS ÚTEIS",
     nav: { home: "Início", news: "Lançamentos", collection: "Coleção", about: "A marca" },
     hero: {
       eyebrow: "NOVA COLEÇÃO • FASE TEEN",
@@ -113,7 +113,7 @@ const faseTeen: StoreConfig = {
     trocas: {
       title: "Trocas, devoluções e envio",
       paragraphs: [
-        "PRAZO DE ENVIO: os pedidos são postados em até 1 dia útil após a confirmação do pagamento. Pedidos confirmados depois das 16h são postados no próximo dia útil. O prazo de entrega da transportadora começa a contar a partir da postagem e aparece no cálculo do frete.",
+        "PRAZO DE ENVIO: os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. O prazo de entrega da transportadora começa a contar a partir da postagem e aparece no cálculo do frete.",
         "TROCA POR TAMANHO: você pode trocar a peça por outro tamanho do mesmo modelo em até 7 dias corridos após o recebimento, conforme a disponibilidade em estoque. A peça deve voltar sem uso, sem lavagem e com a etiqueta. O frete para enviar a peça e para receber o novo tamanho é por conta da cliente. Para acertar de primeira, cada peça tem uma tabela de medidas na página do produto: confira antes de comprar e, em caso de dúvida, fale com a gente pelo WhatsApp.",
         "DIREITO DE DESISTÊNCIA: como toda compra pela internet (art. 49 do Código de Defesa do Consumidor), você pode desistir da compra em até 7 dias corridos após o recebimento. A peça deve voltar sem uso, sem lavagem e com a etiqueta. O frete de devolução é por conta da cliente. Depois que recebermos e conferirmos a peça, devolvemos o valor pago pela mesma forma de pagamento.",
         "DEFEITO DE FABRICAÇÃO: se a peça chegar com defeito, avise-nos pelo WhatsApp em até 90 dias após o recebimento, com fotos. Nesse caso, a Fase Teen paga o frete e faz a troca pela mesma peça ou devolve o valor pago.",
@@ -124,8 +124,8 @@ const faseTeen: StoreConfig = {
       title: "Perguntas frequentes",
       paragraphs: ["Separamos as dúvidas mais comuns. Se a sua não estiver aqui, é só chamar a gente no WhatsApp."],
       faq: [
-        { q: "Qual o prazo de envio?", a: "Os pedidos são postados em até 1 dia útil após a confirmação do pagamento. Pedidos confirmados depois das 16h são postados no próximo dia útil. O prazo de entrega da transportadora aparece quando você calcula o frete no carrinho." },
-        { q: "Quais as formas de pagamento?", a: "Você pode pagar no site pelo Mercado Pago, com Pix (com preço menor) ou cartão de crédito em até 3x. Se preferir, também dá para finalizar pelo WhatsApp e combinar o pagamento com a gente." },
+        { q: "Qual o prazo de envio?", a: "Os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. O prazo de entrega da transportadora aparece quando você calcula o frete no carrinho." },
+        { q: "Quais as formas de pagamento?", a: "Você pode pagar no site pelo Mercado Pago, com Pix (com preço menor) ou cartão de crédito em até 3x sem acréscimo. Se preferir, também dá para finalizar pelo WhatsApp e combinar o pagamento com a gente." },
         { q: "Tem desconto no frete?", a: "Quando há uma promoção ativa, o carrinho mostra o desconto no frete e quanto falta para atingir o valor mínimo." },
         { q: "Como escolho o tamanho certo?", a: "Cada peça tem uma tabela de medidas na página do produto. Compare com as medidas de uma roupa que já sirva bem. Ficou na dúvida? Chame a gente no WhatsApp antes de comprar." },
         { q: "Posso trocar se o tamanho não servir?", a: "Pode. A troca por outro tamanho do mesmo modelo pode ser pedida em até 7 dias após o recebimento, conforme o estoque. A peça deve voltar sem uso, sem lavagem e com a etiqueta, e o frete da troca é por conta da cliente." },
