@@ -69,7 +69,7 @@ export interface Summary {
   pending: number;
   toShip: number;
   topProducts: { productId: number; name: string; reference: string | null; qty: number; revenue: number }[];
-  lowStock: { id: number; name: string; reference: string | null; size: string; stock: number }[];
+  lowStock: { id: number; name: string; reference: string | null; size: string; color: string | null; stock: number }[];
 }
 
 export async function adminSummary(): Promise<Summary> {
@@ -120,7 +120,13 @@ export async function adminSummary(): Promise<Summary> {
 export function lowStock(items: ProductRow[]) {
   return items
     .filter(p => p.active && p.price !== null)
-    .flatMap(p => p.sizes.filter(s => s.stock <= 2).map(s => ({ id: p.id, name: p.name, reference: p.reference, size: s.size, stock: s.stock })))
+    .flatMap(p => p.sizes.flatMap<Summary["lowStock"][number]>(s => {
+      const item = { id: p.id, name: p.name, reference: p.reference, size: s.size };
+      return s.stockByColor
+        ? Object.entries(s.stockByColor).map(([color, stock]) => ({ ...item, color, stock }))
+        : [{ ...item, color: null, stock: s.stock }];
+    }))
+    .filter(s => s.stock <= 2)
     .sort((a, b) => a.stock - b.stock);
 }
 

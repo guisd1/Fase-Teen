@@ -74,9 +74,9 @@ export default async function SummaryPage() {
           {s.lowStock.length === 0 ? <p className="admin-hint">Tudo com estoque. Nenhum tamanho com 2 peças ou menos.</p> : (
             <ul className="summary-list">
               {s.lowStock.slice(0, 12).map(p => (
-                <li key={`${p.id}-${p.size}`}>
-                  <span>{p.name} <small>{p.reference ? `Ref. ${p.reference} • ` : ""}tam. {p.size}</small></span>
-                  <strong className={p.stock === 0 ? "admin-error" : ""}>{p.stock === 0 ? "esgotado" : `${p.stock} un.`}</strong>
+                <li key={JSON.stringify([p.id, p.size, p.color])}>
+                  <span>{p.name} <small>{p.reference ? `Ref. ${p.reference} • ` : ""}tam. {p.size}{p.color ? ` / ${p.color}` : ""}</small></span>
+                  <strong className={p.stock <= 0 ? "admin-error" : ""}>{p.stock <= 0 ? "esgotado" : `${p.stock} un.`}</strong>
                 </li>
               ))}
             </ul>

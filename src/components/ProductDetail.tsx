@@ -19,6 +19,7 @@ import FavoriteButton from "./FavoriteButton";
 import { landedFromOutside, track } from "@/lib/track";
 import { detectSource } from "@/lib/traffic-source";
 import { optimized } from "@/lib/image";
+import { variantStock } from "@/lib/stock-check";
 
 export default function ProductDetail({ product: initial, reviewSummary, children }: {
   product: Product;
@@ -29,9 +30,11 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
   const { store, products, cart, openCart, promotions, onlinePayments, setWhatsappText } = useShop();
   // Mesmo produto, com o preço que vale agora (a promoção pode ter começado ou acabado com a página aberta).
   const product = products.find(p => p.id === initial.id) ?? initial;
-  const firstAvailable = product.sizes.find(s => s.stock > 0)?.size ?? "";
-  const [size, setSize] = useState(firstAvailable);
-  const [color, setColor] = useState(product.colors[0] ?? "");
+  const [color, setColor] = useState(() => product.colors.find(c => product.sizes.some(s => variantStock(product, s.size, c) > 0)) ?? product.colors[0] ?? "");
+  const [selectedSize, setSize] = useState("");
+  const size = variantStock(product, selectedSize, color) > 0
+    ? selectedSize
+    : product.sizes.find(s => variantStock(product, s.size, color) > 0)?.size ?? "";
   const [shared, setShared] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
   const chart = product.sizeChart;
@@ -43,9 +46,9 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
       if (detectSource().source === "anuncio") track("ad", product.id);
     }
   }, [product.id]);
-  const outOfStock = soldOut(product);
+  const outOfStock = soldOut(product) || variantStock(product, size, color) === 0;
   // Estoque baixo do tamanho escolhido (painel → Promoções); null = não mostra.
-  const sizeStock = product.sizes.find(s => s.size === size)?.stock ?? 0;
+  const sizeStock = variantStock(product, size, color);
   const lowStock = promotions.lowStockLimit !== null && sizeStock > 0 && sizeStock <= promotions.lowStockLimit ? sizeStock : null;
   const installments = store.commerce.installments;
   const returnDays = store.commerce.returnDays ?? 0;
@@ -103,16 +106,17 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
             <div className="option-row">
               <span>TAMANHO</span>
               <div className="option-chips">
-                {product.sizes.map(s => (
-                  <button
+                {product.sizes.map(s => {
+                  const stock = variantStock(product, s.size, color);
+                  return <button
                     key={s.size}
                     type="button"
-                    disabled={s.stock <= 0}
-                    title={s.stock <= 0 ? "Esgotado" : `${s.stock} em estoque`}
+                    disabled={stock <= 0}
+                    title={stock <= 0 ? "Esgotado" : `${stock} em estoque`}
                     className={`option-chip ${s.size === size ? "active" : ""}`}
                     onClick={() => setSize(s.size)}
-                  >{s.size}</button>
-                ))}
+                  >{s.size}</button>;
+                })}
               </div>
               {lowStock !== null && (
                 <div className="low-stock" role="status">

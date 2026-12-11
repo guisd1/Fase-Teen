@@ -1,3 +1,4 @@
+import { availableSizeStock } from "@/lib/stock-check";
 /*
   Dados estruturados (schema.org em JSON-LD) da página do produto. Com eles o
   Google pode mostrar preço, disponibilidade e estrelas direto no resultado
@@ -8,7 +9,7 @@ import type { Review, ReviewSummary } from "@/db/reviews";
 import type { StoreConfig } from "@/stores";
 
 export function productJsonLd(product: Product, summary: ReviewSummary, reviews: Review[], store: StoreConfig) {
-  const inStock = product.sizes.length === 0 || product.sizes.some(s => s.stock > 0);
+  const inStock = product.sizes.length === 0 || product.sizes.some(s => availableSizeStock(s) > 0);
   return {
     "@context": "https://schema.org",
     "@type": "Product",

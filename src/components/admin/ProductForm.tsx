@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { BlobMode } from "@/lib/blob";
 import type { ProductImage, ProductRow, ProductSize, SizeChart } from "@/db/schema";
 import { saveProduct, type ProductInput } from "@/app/admin/actions";
+import StockFields from "./StockFields";
 import { youtubeId } from "@/lib/youtube-id";
 import YoutubeUploader from "./YoutubeUploader";
 import { uploadImage } from "./upload-image";
@@ -74,7 +75,7 @@ export default function ProductForm({ id, initial, categories, youtubeConnected,
   const blobConfigured = blobMode !== null;
   const [uploading, setUploading] = useState(0);
   const [uploadColor, setUploadColor] = useState("");
-  const colorList = colorsText.split(",").map(c => c.trim()).filter(Boolean);
+  const colorList = [...new Set(colorsText.split(",").map(c => c.trim()).filter(Boolean))];
   const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -283,7 +284,7 @@ export default function ProductForm({ id, initial, categories, youtubeConnected,
         {form.sizes.map((s, i) => (
           <div className="admin-size-row" key={i}>
             <input placeholder="Tamanho (ex.: 10)" value={s.size} onChange={e => setSize(i, { size: e.target.value })} />
-            <input type="number" min={0} placeholder="Estoque" value={s.stock} onChange={e => setSize(i, { stock: Number(e.target.value) })} />
+            <StockFields size={s} colors={colorList} onChange={value => setSize(i, { stock: value.stock, stockByColor: value.stockByColor })} />
             <button type="button" className="admin-icon-btn" onClick={() => removeSize(i)} aria-label="Remover tamanho">✕</button>
           </div>
         ))}

@@ -7,7 +7,9 @@ import MediaCarousel from "./MediaCarousel";
 import { track } from "@/lib/track";
 import FavoriteButton from "./FavoriteButton";
 
-export const soldOut = (p: Product) => p.sizes.length > 0 && p.sizes.every(s => s.stock <= 0);
+import { availableSizeStock } from "@/lib/stock-check";
+
+export const soldOut = (p: Product) => p.sizes.length > 0 && p.sizes.every(s => availableSizeStock(s) === 0);
 
 export function PriceRow({ product, installments }: { product: Product; installments?: number }) {
   const hasPix = product.pixPrice < product.price;

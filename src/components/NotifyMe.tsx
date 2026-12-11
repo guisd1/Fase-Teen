@@ -1,11 +1,13 @@
 "use client";
 
+import { availableSizeStock } from "@/lib/stock-check";
+
 import { useState } from "react";
 import type { Product } from "@/db/products";
 
 /** "Avise-me quando chegar": aparece quando algum tamanho está esgotado. */
 export default function NotifyMe({ product }: { product: Product }) {
-  const outSizes = product.sizes.filter(s => s.stock <= 0).map(s => s.size);
+  const outSizes = product.sizes.filter(s => availableSizeStock(s) === 0).map(s => s.size);
   const [open, setOpen] = useState(false);
   const [size, setSize] = useState(outSizes[0] ?? "");
   const [name, setName] = useState("");

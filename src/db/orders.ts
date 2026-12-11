@@ -1,9 +1,30 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { Pool } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-serverless";
 import { notifySale } from "@/lib/order-email";
 import { notifyOrderPush } from "@/lib/push";
 import { getDb, hasDatabase } from "./client";
 import { orders, products, type NewOrderRow, type OrderRow } from "./schema";
+
+const createOrderDb = (pool: Pool) => drizzle(pool);
+type OrderTransaction = Parameters<Parameters<ReturnType<typeof createOrderDb>["transaction"]>[0]>[0];
+
+async function withOrderTransaction<T>(run: (tx: OrderTransaction) => Promise<T>) {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("DATABASE_URL não configurado.");
+  const pool = new Pool({ connectionString });
+  try {
+    return await createOrderDb(pool).transaction(run);
+  } finally {
+    await pool.end();
+  }
+}
+
+async function lockOrder(tx: OrderTransaction, id: number) {
+  const [order] = await tx.select().from(orders).where(eq(orders.id, id)).for("update");
+  return order;
+}
 import type { OrderStatus } from "@/lib/order-status";
 
 /** Status em que o estoque do pedido fica descontado dos produtos. */
@@ -51,35 +72,40 @@ export async function adminCountOrders(status: OrderStatus) {
  * de cada tamanho. O estoque pode ficar negativo: isso indica venda acima do
  * disponível e mantém a devolução exata se o pedido for cancelado depois.
  */
-async function moveStock(order: OrderRow, sign: 1 | -1) {
+async function moveStock(tx: OrderTransaction, order: OrderRow, sign: 1 | -1) {
   const ids = [...new Set(order.items.map(i => i.productId))];
   if (!ids.length) return;
-  const rows = await getDb().select({ id: products.id, sizes: products.sizes }).from(products).where(inArray(products.id, ids));
+  const rows = await tx.select({ id: products.id, sizes: products.sizes, colors: products.colors })
+    .from(products).where(inArray(products.id, ids)).orderBy(asc(products.id)).for("update");
   for (const row of rows) {
     let changed = false;
     const sizes = row.sizes.map(s => {
-      const qty = order.items
-        .filter(i => i.productId === row.id && i.size === s.size)
-        .reduce((sum, i) => sum + i.qty, 0);
-      if (!qty) return s;
+      const items = order.items.filter(i => i.productId === row.id && i.size === s.size);
+      if (!items.length) return s;
+      if (s.stockByColor && row.colors.length) {
+        const quantities = new Map(Object.entries(s.stockByColor));
+        for (const { color, qty } of items) {
+          if (!row.colors.includes(color)) continue;
+          quantities.set(color, (quantities.get(color) ?? 0) + sign * qty);
+          changed = true;
+        }
+        return { ...s, stockByColor: Object.fromEntries(quantities), stock: [...quantities.values()].reduce((sum, qty) => sum + qty, 0) };
+      }
       changed = true;
-      return { ...s, stock: s.stock + sign * qty };
+      return { ...s, stock: s.stock + sign * items.reduce((sum, i) => sum + i.qty, 0) };
     });
-    if (changed) await getDb().update(products).set({ sizes }).where(eq(products.id, row.id));
+    if (changed) await tx.update(products).set({ sizes }).where(eq(products.id, row.id));
   }
 }
 
 export async function adminSetOrderStatus(id: number, status: OrderStatus) {
-  const order = await adminGetOrder(id);
-  if (!order) throw new Error("Pedido não encontrado.");
-  const apply = holdsStock(status);
-  // Marca primeiro com a condição do valor antigo: dois cliques seguidos não descontam o estoque duas vezes.
-  const [updated] = await getDb().update(orders)
-    .set({ status, stockApplied: apply })
-    .where(and(eq(orders.id, id), eq(orders.stockApplied, order.stockApplied)))
-    .returning({ id: orders.id });
-  if (!updated) throw new Error("O pedido foi alterado ao mesmo tempo em outra aba. Recarregue a página.");
-  if (apply !== order.stockApplied) await moveStock(order, apply ? -1 : 1);
+  await withOrderTransaction(async tx => {
+    const order = await lockOrder(tx, id);
+    if (!order) throw new Error("Pedido não encontrado.");
+    const apply = holdsStock(status);
+    if (apply !== order.stockApplied) await moveStock(tx, order, apply ? -1 : 1);
+    await tx.update(orders).set({ status, stockApplied: apply }).where(eq(orders.id, id));
+  });
 }
 
 export async function adminUpdateOrder(id: number, data: Partial<Pick<NewOrderRow, "trackingCode" | "adminNotes" | "label" | "customerDocument">>) {
@@ -87,10 +113,12 @@ export async function adminUpdateOrder(id: number, data: Partial<Pick<NewOrderRo
 }
 
 export async function adminDeleteOrder(id: number) {
-  const order = await adminGetOrder(id);
-  if (!order) return;
-  if (order.stockApplied) await moveStock(order, 1);
-  await getDb().delete(orders).where(eq(orders.id, id));
+  await withOrderTransaction(async tx => {
+    const order = await lockOrder(tx, id);
+    if (!order) return;
+    if (order.stockApplied) await moveStock(tx, order, 1);
+    await tx.delete(orders).where(eq(orders.id, id));
+  });
 }
 
 // ---- Pagamento online (Mercado Pago) ----
@@ -119,17 +147,22 @@ export async function setOrderPayment(id: number, data: Pick<NewOrderRow, "payme
  */
 export async function applyPayment(order: OrderRow, payment: { id: string; status: string; amount: number }) {
   if (order.paidAt) return false;
-  const approved = payment.status === "approved" && payment.amount >= order.total - 0.01;
-  // Só um aviso por pagamento: o webhook e a tela da cliente podem chegar juntos.
-  const [updated] = await getDb().update(orders)
-    .set({ paymentId: payment.id, paymentStatus: payment.status, ...(approved ? { paidAt: new Date() } : {}) })
-    .where(and(eq(orders.id, order.id), isNull(orders.paidAt)))
-    .returning();
-  if (!approved || !updated) {
-    if (payment.status === "approved" && !approved) console.error(`Pagamento ${payment.id} aprovado com valor menor que o pedido ${order.code}.`);
-    return false;
-  }
-  if (order.status === "pendente") await adminSetOrderStatus(order.id, "preparacao");
+  const updated = await withOrderTransaction(async tx => {
+    const current = await lockOrder(tx, order.id);
+    if (!current || current.paidAt) return null;
+    const approved = payment.status === "approved" && payment.amount >= current.total - 0.01;
+    const prepare = approved && current.status === "pendente";
+    if (prepare && !current.stockApplied) await moveStock(tx, current, -1);
+    const [row] = await tx.update(orders).set({
+      paymentId: payment.id,
+      paymentStatus: payment.status,
+      ...(approved ? { paidAt: new Date() } : {}),
+      ...(prepare ? { status: "preparacao", stockApplied: true } : {})
+    }).where(eq(orders.id, current.id)).returning();
+    if (payment.status === "approved" && !approved) console.error(`Pagamento ${payment.id} aprovado com valor menor que o pedido ${current.code}.`);
+    return approved ? row : null;
+  });
+  if (!updated) return false;
   await Promise.all([notifySale(updated, "paid"), notifyOrderPush(updated, "paid")]);
   return true;
 }

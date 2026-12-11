@@ -1,5 +1,7 @@
 "use client";
 
+import { variantStock } from "@/lib/stock-check";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "@/db/products";
 import { cleanCep, formatCep } from "@/lib/format";
@@ -141,16 +143,22 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   const pixTotal = Math.round((pixSubtotal - pixDiscount + (pixFreight ?? 0)) * 100) / 100;
 
   /** Estoque do tamanho escolhido; produtos sem tamanhos cadastrados não têm limite. */
-  const stockFor = (line: CartItem) => {
+  const stockFor = (line: CartItem, lines = cart) => {
     const product = products.find(p => p.id === line.id);
-    const size = product?.sizes.find(s => s.size === line.size);
-    return size ? size.stock : Infinity;
+    if (!product) return 0;
+    const stock = variantStock(product, line.size, line.color);
+    const size = product.sizes.find(s => s.size === line.size);
+    if (stock === 0 || !size || size.stockByColor) return stock;
+    const acrossColors = lines.reduce((total, item) =>
+      item.id === line.id && item.size === line.size && item.color !== line.color ? total + item.qty : total, 0);
+    return Math.max(0, stock - acrossColors);
   };
 
   const addToCart = (item: CartItem) => {
     setCart(current => {
       const found = current.find(x => sameLine(x, item.id, item.size, item.color));
-      const limit = stockFor(item);
+      const limit = stockFor(item, current);
+      if (limit <= 0) return current;
       return found
         ? current.map(x => (x === found ? { ...x, qty: Math.min(limit, x.qty + item.qty) } : x))
         : [...current, { ...item, qty: Math.min(limit, item.qty) }];
@@ -161,9 +169,12 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   const canIncrease = (line: CartItem) => line.qty < stockFor(line);
 
   const changeQty = (line: CartItem, delta: number) => {
-    if (delta > 0 && !canIncrease(line)) return;
     setCart(current => current
-      .map(x => (sameLine(x, line.id, line.size, line.color) ? { ...x, qty: x.qty + delta } : x))
+      .map(x => {
+        if (!sameLine(x, line.id, line.size, line.color)) return x;
+        if (delta > 0 && x.qty >= stockFor(x, current)) return x;
+        return { ...x, qty: x.qty + delta };
+      })
       .filter(x => x.qty > 0));
     resetShipping();
   };

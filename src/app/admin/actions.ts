@@ -143,6 +143,16 @@ function promoFields(input: ProductInput) {
   return { promoPercent: percent, promoStartsAt, promoEndsAt };
 }
 
+function cleanStock(size: ProductSize, colors: string[]): ProductSize {
+  const quantity = (value: number) => Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  const stock = quantity(size.stock);
+  if (!size.stockByColor || !colors.length) return { size: size.size.trim(), stock };
+  const byColor = size.stockByColor;
+  if (!Object.keys(byColor).length && stock) throw new Error(`Informe o estoque por cor do tamanho ${size.size}.`);
+  const stockByColor = Object.fromEntries(colors.map(color => [color, quantity(Object.hasOwn(byColor, color) ? byColor[color] : 0)]));
+  return { size: size.size.trim(), stock: Object.values(stockByColor).reduce((sum, value) => sum + value, 0), stockByColor };
+}
+
 function toRow(input: ProductInput): NewProductRow {
   const name = input.name.trim();
   if (!name) throw new Error("O nome do produto é obrigatório.");
@@ -152,10 +162,10 @@ function toRow(input: ProductInput): NewProductRow {
   const heightCm = toNumber(input.heightCm, "Altura");
   checkPackage(weightKg, [lengthCm, widthCm, heightCm]);
   const seen = new Set<string>();
+  const colors = [...new Set(input.colors.map(c => c.trim()).filter(Boolean))];
   const sizes = input.sizes
-    .map(s => ({ size: s.size.trim(), stock: Math.max(0, Math.floor(Number(s.stock) || 0)) }))
+    .map(s => cleanStock(s, colors))
     .filter(s => s.size && !seen.has(s.size.toLowerCase()) && seen.add(s.size.toLowerCase()));
-  const colors = input.colors.map(c => c.trim()).filter(Boolean);
   return {
     name,
     reference: text(input.reference),
@@ -245,13 +255,17 @@ export async function saveProductOrder(ids: number[]): Promise<{ error?: string 
 }
 
 /** Estoque de vários produtos de uma vez (aba Estoque). */
-export async function saveStock(changes: { id: number; stock: Record<string, number> }[]): Promise<{ error?: string }> {
+export async function saveStock(changes: { id: number; sizes: ProductSize[] }[]): Promise<{ error?: string }> {
   await requireAdmin();
   const current = new Map((await adminListProducts()).map(p => [p.id, p]));
   const updates = changes.flatMap(c => {
     const p = current.get(Number(c.id));
     if (!p) return [];
-    const sizes = p.sizes.map(s => ({ ...s, stock: Math.max(0, Math.floor(Number(c.stock?.[s.size] ?? s.stock) || 0)) }));
+    const edits = new Map(c.sizes.map(s => [s.size, s]));
+    const sizes = p.sizes.map(s => {
+      const edit = edits.get(s.size);
+      return edit ? cleanStock(edit, p.colors) : s;
+    });
     return [{ id: p.id, sizes }];
   });
   await adminSetStock(updates);

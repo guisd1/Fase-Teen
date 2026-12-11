@@ -55,7 +55,7 @@
 .admin-muted { opacity: .65; }
 .admin-link-btn { background: none; border: 0; color: #b42318; padding: 0; text-align: left; }
 
-.admin-size-row { display: grid; grid-template-columns: 1fr 140px 40px; gap: 8px; margin-bottom: 8px; }
+.admin-size-row { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr) 40px; gap: 8px; margin-bottom: 8px; }
 .admin-icon-btn { border: 1px solid var(--line); background: white; border-radius: 10px; }
 .admin-icon-btn:hover { border-color: #b42318; color: #b42318; }
 
@@ -112,7 +112,7 @@
 }
 @media (max-width: 520px) {
   .admin-grid-2, .admin-grid-3, .admin-grid-4 { grid-template-columns: 1fr; }
-  .admin-size-row { grid-template-columns: 1fr 90px 40px; }
+  .admin-size-row { grid-template-columns: minmax(85px, 1fr) minmax(0, 2fr) 40px; }
 }
 
 /* Cor de cada foto */

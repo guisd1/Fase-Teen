@@ -9,6 +9,8 @@ import { useShop } from "./ShopShell";
 import { Icon } from "./Icons";
 import { optimized } from "@/lib/image";
 
+import { availableSizeStock } from "@/lib/stock-check";
+
 type Sort = "featured" | "price-low" | "price-high" | "name";
 
 /** Fotos do destaque do topo: com mais de uma, troca a cada 5 segundos. */
@@ -112,7 +114,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
   const filtered = useMemo(() => {
     let r = [...products];
     if (category !== "Todos") r = r.filter(p => p.category === category);
-    if (size) r = r.filter(p => p.sizes.some(s => s.size === size && s.stock > 0));
+    if (size) r = r.filter(p => p.sizes.some(s => s.size === size && availableSizeStock(s) > 0));
     if (color) r = r.filter(p => p.colors.includes(color));
     if (price) r = r.filter(p => p.price >= range.min && p.price < range.max);
     if (onlyFavorites) r = r.filter(p => favorites.includes(p.id));

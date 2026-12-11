@@ -13,6 +13,8 @@ export interface ProductSize {
   size: string;
   /** Quantidade em estoque deste tamanho. */
   stock: number;
+  /** Quantidades individuais, quando o estoque deste tamanho foi distribuído por cor. */
+  stockByColor?: Record<string, number>;
 }
 
 /**

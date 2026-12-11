@@ -9,12 +9,12 @@ export default async function StockPage() {
       <div className="admin-head">
         <div>
           <h1>Estoque</h1>
-          <p>Altere o estoque de vários produtos e salve de uma vez. Em laranja, tamanhos com 1 ou 2 peças; em vermelho, esgotados.</p>
+          <p>Altere o estoque de vários produtos e salve de uma vez. Em laranja, variações com 1 ou 2 peças. Em vermelho, variações esgotadas.</p>
         </div>
       </div>
       {products.length === 0
         ? <div className="admin-empty"><p>Nenhum produto com tamanhos cadastrados.</p></div>
-        : <StockEditor initial={products.map(p => ({ id: p.id, name: p.name, reference: p.reference, image: mainImage(p) || null, sizes: p.sizes }))} />}
+        : <StockEditor initial={products.map(p => ({ id: p.id, name: p.name, reference: p.reference, image: mainImage(p) || null, sizes: p.sizes, colors: p.colors }))} />}
     </>
   );
 }

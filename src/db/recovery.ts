@@ -1,3 +1,4 @@
+import { availableSizeStock } from "@/lib/stock-check";
 /*
   Vendas que quase aconteceram: carrinhos abandonados e "avise-me quando chegar".
 */
@@ -79,7 +80,7 @@ export async function adminWaitlist() {
     .innerJoin(products, eq(products.id, waitlist.productId))
     .where(isNull(waitlist.notifiedAt))
     .orderBy(desc(waitlist.createdAt));
-  return rows.map(r => ({ ...r, stock: r.sizes.find(s => s.size === r.size)?.stock ?? r.sizes.reduce((n, s) => n + s.stock, 0) }));
+  return rows.map(r => ({ ...r, stock: r.sizes.filter(s => !r.size || s.size === r.size).reduce((n, s) => n + availableSizeStock(s), 0) }));
 }
 
 export async function markWaitlistNotified(id: number) {
@@ -99,5 +100,5 @@ export async function adminWaitlistExport() {
   }).from(waitlist)
     .innerJoin(products, eq(products.id, waitlist.productId))
     .orderBy(desc(waitlist.createdAt));
-  return rows.map(r => ({ ...r, stock: r.sizes.find(s => s.size === r.size)?.stock ?? r.sizes.reduce((n, s) => n + s.stock, 0) }));
+  return rows.map(r => ({ ...r, stock: r.sizes.filter(s => !r.size || s.size === r.size).reduce((n, s) => n + availableSizeStock(s), 0) }));
 }

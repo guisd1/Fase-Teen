@@ -1,29 +1,48 @@
 import type { ProductSize } from "@/db/schema";
 
-/**
-  Confere se há peças suficientes em cada tamanho pedido (somando linhas repetidas).
-  Produto sem tamanhos cadastrados não tem limite. Devolve a mensagem para a cliente, ou null se está tudo certo.
-*/
-export function stockProblem(
-  items: { productId: number; size: string; qty: number }[],
-  catalog: { id: number; name: string; sizes: ProductSize[] }[]
-): string | null {
-  const wanted = new Map<string, { productId: number; size: string; qty: number }>();
-  for (const i of items) {
-    const key = `${i.productId}|${i.size}`;
-    const line = wanted.get(key);
-    if (line) line.qty += i.qty;
-    else wanted.set(key, { ...i });
-  }
-  for (const { productId, size, qty } of wanted.values()) {
+type StockProduct = { sizes: ProductSize[]; colors: string[] };
+
+export function variantStock(product: StockProduct, size: string, color: string): number {
+  if (product.colors.length ? !product.colors.includes(color) : color !== "") return 0;
+  if (!product.sizes.length) return Infinity;
+  const entry = product.sizes.find(s => s.size === size);
+  if (!entry) return 0;
+  return Math.max(0, entry.stockByColor ? (Object.hasOwn(entry.stockByColor, color) ? entry.stockByColor[color] : 0) : entry.stock);
+}
+
+export function availableSizeStock(size: ProductSize): number {
+  return size.stockByColor
+    ? Object.values(size.stockByColor).reduce((total, stock) => total + Math.max(0, stock), 0)
+    : Math.max(0, size.stock);
+}
+
+type RequestedItem = { productId: number; size: string; color: string; qty: number };
+
+export function stockProblem(items: RequestedItem[], catalog: (StockProduct & { id: number; name: string })[]): string | null {
+  const wanted = new Map<string, { label: string; stock: number; qty: number }>();
+  for (const { productId, size, color, qty } of items) {
     const product = catalog.find(p => p.id === productId);
-    if (!product?.sizes.length) continue;
-    const stock = Math.max(0, product.sizes.find(s => s.size === size)?.stock ?? 0);
+    if (!product) continue;
+    const entry = product.sizes.find(s => s.size === size);
+    const validColor = product.colors.length ? product.colors.includes(color) : color === "";
+    const variant = entry?.stockByColor || !validColor ? color : null;
+    const key = JSON.stringify([productId, size, variant]);
+    const existing = wanted.get(key);
+    if (existing) existing.qty += qty;
+    else {
+      const options = [size && `tamanho ${size}`, variant].filter(Boolean).join(", ");
+      wanted.set(key, {
+        label: options ? `${product.name} (${options})` : product.name,
+        stock: variantStock(product, size, color),
+        qty
+      });
+    }
+  }
+  for (const { label, qty, stock } of wanted.values()) {
     if (qty <= stock) continue;
-    const what = `${product.name}${size ? ` (tamanho ${size})` : ""}`;
     return stock === 0
-      ? `${what} acabou de esgotar. Remova do carrinho para continuar.`
-      : `${what}: só ${stock === 1 ? "resta 1 peça" : `restam ${stock} peças`}. Diminua a quantidade no carrinho para continuar.`;
+      ? `${label} está indisponível. Remova do carrinho para continuar.`
+      : `${label}: estoque disponível de ${stock}. Diminua a quantidade no carrinho para continuar.`;
   }
   return null;
 }
