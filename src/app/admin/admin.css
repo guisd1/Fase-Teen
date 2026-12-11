@@ -15,17 +15,17 @@
 
 /* Estrutura */
 .admin-shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
-.admin-side { background: var(--ink); color: #e9e0e4; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; position: sticky; top: 0; height: 100vh; }
+.admin-side { background: var(--ink); color: white; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; position: sticky; top: 0; height: 100vh; }
 .admin-brand strong { display: block; font-family: var(--font-heading); font-size: 22px; color: white; }
-.admin-brand small { color: var(--primary-light); letter-spacing: .2em; text-transform: uppercase; font-size: 10px; font-weight: 800; }
+.admin-brand small { color: white; letter-spacing: .2em; text-transform: uppercase; font-size: 10px; font-weight: 800; }
 .admin-side nav { display: grid; gap: 4px; }
-.admin-side nav a, .admin-soon { color: #e9e0e4 !important; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+.admin-side nav a, .admin-soon { color: white !important; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
 .admin-side nav a:hover { background: rgba(255,255,255,.08); }
 .admin-soon { opacity: .5; }
 .admin-soon em { font-size: 10px; font-style: normal; margin-left: 4px; }
 .admin-side-foot { margin-top: auto; display: grid; gap: 8px; }
-.admin-side-foot a { color: var(--primary-light) !important; }
-.admin-side-foot button { background: none; border: 1px solid #4b4147; color: #e9e0e4; border-radius: 10px; padding: 8px; width: 100%; }
+.admin-side-foot a { color: white !important; }
+.admin-side-foot button { background: none; border: 1px solid rgba(255, 255, 255, .55); color: white; border-radius: 10px; padding: 8px; width: 100%; }
 .admin-main { padding: 32px clamp(16px, 4vw, 48px) 120px; max-width: 1100px; width: 100%; }
 .admin-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
 .admin-head p { color: var(--muted); }
@@ -218,7 +218,7 @@
 .report-card { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: left; font: inherit; color: var(--ink); }
 .report-card[role="button"] { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .report-card[role="button"]:hover { border-color: #cfc3ca; }
-.report-card.on { border-width: 2px; padding: 11px 13px; box-shadow: 0 4px 14px rgba(46, 27, 53, .08); }
+.report-card.on { border-width: 2px; padding: 11px 13px; box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 8%, transparent); }
 .report-card small { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
 .report-card strong { display: block; font-size: 22px; }
 .report-key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: #ddd4d9; margin-right: 2px; }

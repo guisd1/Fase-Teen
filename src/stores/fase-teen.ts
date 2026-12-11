@@ -1,5 +1,7 @@
 import type { StoreConfig } from "./types";
 
+const brandPurple = "#9a4ea6";
+
 const faseTeen: StoreConfig = {
   id: "fase-teen",
   name: "Fase Teen",
@@ -12,14 +14,14 @@ const faseTeen: StoreConfig = {
 
   // Cores tiradas da marca oficial: roxo do nome, laranja do F, lilás do T e rosas do fundo.
   theme: {
-    primary: "#9a4ea6",
-    primaryDark: "#7a3d8c",
+    primary: brandPurple,
+    primaryDark: brandPurple,
     primarySoft: "#f8eef6",
     primaryLight: "#ebb8d6",
     accent: "#f08a3c",
-    logoText: "#7a3d8c",
-    logoSubText: "#7a3d8c",
-    ink: "#2e1b35",
+    logoText: brandPurple,
+    logoSubText: brandPurple,
+    ink: brandPurple,
     heroGradient: ["#fde6d6", "#f9e8f1", "#ecdcf3"],
     cardGradient: ["#f39a58", "#a256ad"],
     cardBackGradient: ["#f7c7aa", "#dcc2ea"],
