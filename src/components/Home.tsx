@@ -23,7 +23,7 @@ function HeroSlides({ images, alt, intervalSeconds }: { images: string[]; alt: s
   }, [images.length, intervalSeconds]);
   return (
     <div className="hero-card hero-slides">
-      {images.map((src, i) => <img key={src} {...optimized(src, "(max-width: 760px) 70vw, 380px")} alt={i === index ? alt : ""} className={i === index ? "active" : ""} />)}
+      {images.map((src, i) => <img key={src} {...optimized(src, "(max-width: 760px) min(82vw, 432px), 432px")} alt={i === index ? alt : ""} className={i === index ? "active" : ""} />)}
       {images.length > 1 && (
         <div className="hero-slides-dots">
           {images.map((_, i) => <button key={i} type="button" className={i === index ? "active" : ""} onClick={() => setIndex(i)} aria-label={`Foto ${i + 1}`} />)}
