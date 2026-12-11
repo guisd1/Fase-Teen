@@ -72,11 +72,12 @@ const faseTeen: StoreConfig = {
       cardBottom: "teen",
       cardCaption: "Moda teen feminina"
     },
+    benefitsTitle: "Benefícios especiais de lançamento",
     benefits: [
-      { icon: "hanger", title: "Qualidade em cada peça", text: "Tecidos que valem o que custam e acabamento bem-feito." },
-      { icon: "ruler", title: "Tabela de medidas", text: "Medidas de cada peça para acertar o tamanho de primeira." },
-      { icon: "truck", title: "Envio para todo o Brasil", text: "Postagem em até 1 dia útil após a confirmação." },
-      { icon: "lock", title: "Compra segura", text: "Pague no Pix ou no cartão pelo Mercado Pago." }
+      { icon: "percent", title: "10% OFF na primeira compra", text: "Independentemente do valor da compra." },
+      { icon: "truck", title: "50% de desconto no frete", text: "Nas compras acima de R$ 300,00." },
+      { icon: "bag", title: "Sacola especial de brinde", text: "Nas compras acima de R$ 299,00." },
+      { icon: "gift", title: "Garrafinha exclusiva de brinde", text: "Nas compras acima de R$ 399,00." }
     ],
     featured: { eyebrow: "LANÇAMENTO", title: "Chegou a nova coleção", link: "Ver todas as peças →" },
     banner: {

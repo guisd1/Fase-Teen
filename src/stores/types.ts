@@ -121,6 +121,7 @@ export interface StoreConfig {
       cardBottom: string;
       cardCaption: string;
     };
+    benefitsTitle?: string;
     benefits: Benefit[];
     featured: { eyebrow: string; title: string; link: string };
     banner: { eyebrow: string; title: string; text: string; cta: string; stickers: string[] };

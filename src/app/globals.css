@@ -164,6 +164,7 @@ img { max-width: 100%; display: block; }
   max-width: 1220px; margin: 0 auto; padding: 23px 22px 8px;
   display: grid; grid-template-columns: repeat(4,1fr); gap: 18px;
 }
+.benefits h2 { grid-column: 1 / -1; font-family: var(--font-heading); font-size: clamp(20px, 2.4vw, 28px); }
 .benefits > div {
   display: flex; gap: 12px; align-items: flex-start; padding: 15px 14px; border: 1px solid var(--line);
   border-radius: 16px; background: var(--white);

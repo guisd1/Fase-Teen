@@ -162,7 +162,8 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
 
       {promotions.launch && <LaunchCountdown title={promotions.launch.title} date={promotions.launch.date} />}
 
-      <section className="benefits" aria-label="Benefícios">
+      <section className="benefits" aria-label={t.benefitsTitle ?? "Benefícios"}>
+        {t.benefitsTitle && <h2>{t.benefitsTitle}</h2>}
         {t.benefits.map(b => (
           <div key={b.title}><span><Icon name={b.icon} /></span><div><strong>{b.title}</strong><small>{b.text}</small></div></div>
         ))}
