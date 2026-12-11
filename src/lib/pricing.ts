@@ -2,9 +2,9 @@
   Preço com a taxa do Mercado Pago embutida.
   O administrador cadastra quanto quer RECEBER por produto; o site mostra o
   preço já com a taxa, de modo que, depois que o Mercado Pago desconta a
-  tarifa, sobra exatamente o valor cadastrado:
-    preço = valor a receber ÷ (1 − taxa), arredondado para cima até ,99
-  Ex.: R$ 100 com 4,98% no cartão → R$ 105,25 → R$ 105,99; com 0,99% no Pix → R$ 101,00 → R$ 101,99.
+  tarifa, sobra pelo menos o valor cadastrado:
+    preço = valor a receber ÷ (1 − taxa), arredondado para cima até ,90
+  Ex.: R$ 100 com 4,98% no cartão → R$ 105,25 → R$ 105,90; com 0,99% no Pix → R$ 101,00 → R$ 101,90.
 */
 
 export interface PaymentFees {
@@ -26,22 +26,25 @@ export function withFee(net: number, percent: number) {
   return Math.ceil(net / (1 - percent / 100) * 100 - 1e-6) / 100;
 }
 
-/** Sobe para o próximo valor terminado em ,99 (R$ 242,42 → R$ 242,99). */
-export const endIn99 = (value: number) => Math.round((Math.floor(value + 1e-6) + 0.99) * 100) / 100;
+/** Sobe para o próximo valor terminado em ,90 (R$ 242,42 → R$ 242,90). */
+export function endIn90(value: number) {
+  const cents = Math.round(value * 100);
+  return (Math.ceil((cents - 90) / 100) * 100 + 90) / 100;
+}
 
 /**
- * Preço no cartão (e o preço mostrado no site): valor a receber + taxa do cartão, até ,99.
+ * Preço no cartão (e o preço mostrado no site): valor a receber + taxa do cartão, até ,90.
  * Sem taxa (loja sem Mercado Pago), o preço fica exatamente como foi cadastrado.
  */
 export const cardPrice = (net: number, fees: PaymentFees) =>
-  fees.cardPercent ? endIn99(withFee(net, fees.cardPercent)) : withFee(net, 0);
+  fees.cardPercent ? endIn90(withFee(net, fees.cardPercent)) : withFee(net, 0);
 
 /**
- * Preço no Pix: valor a receber + taxa do Pix, arredondado para cima até ,99.
+ * Preço no Pix: valor a receber + taxa do Pix, arredondado para cima até ,90.
  * Nunca passa do preço no cartão.
  */
 export const pixPrice = (net: number, fees: PaymentFees) =>
-  Math.min(endIn99(withFee(net, fees.pixPercent)), cardPrice(net, fees));
+  Math.min(endIn90(withFee(net, fees.pixPercent)), cardPrice(net, fees));
 
 /** Valida uma taxa digitada no painel ("4,98" ou "4.98"). */
 export function parseFee(value: string, label: string) {
