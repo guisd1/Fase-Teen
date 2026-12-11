@@ -190,7 +190,7 @@ img { max-width: 100%; display: block; }
 
 .section { max-width: 1220px; padding: 90px 22px 20px; margin: auto; }
 #novidades { scroll-margin-top: 16px; }
-#novidades:first-child { padding-top: clamp(24px, 4vw, 46px); scroll-margin-top: 90px; }
+#novidades:first-child { padding-top: 14px; scroll-margin-top: 90px; }
 #novidades > .launch { margin: 0 0 24px; }
 #colecao, #sobre { scroll-margin-top: 90px; }
 .section-head { display:flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 28px; }
