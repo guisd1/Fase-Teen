@@ -9,6 +9,7 @@ import { useShop } from "./ShopShell";
 import { Icon } from "./Icons";
 import { optimized } from "@/lib/image";
 import { usePhotoSwipe } from "./usePhotoSwipe";
+import PhotoSwipePreview from "./PhotoSwipePreview";
 
 import { availableSizeStock } from "@/lib/stock-check";
 
@@ -16,18 +17,24 @@ type Sort = "featured" | "price-low" | "price-high" | "name";
 
 /** Fotos do destaque do topo: com mais de uma, troca a cada 5 segundos. */
 function HeroSlides({ images, alt, intervalSeconds }: { images: string[]; alt: string; intervalSeconds: number }) {
+  const sizes = "(max-width: 760px) min(82vw, 432px), 432px";
   const [index, setIndex] = useState(0);
   const swipe = usePhotoSwipe(images.length, direction => {
     setIndex(i => (i + direction + images.length) % images.length);
   });
+  const dragging = Boolean(swipe.drag);
   useEffect(() => {
-    if (images.length < 2) return;
+    if (images.length < 2 || dragging) return;
     const timer = setTimeout(() => setIndex((index + 1) % images.length), intervalSeconds * 1000);
     return () => clearTimeout(timer);
-  }, [index, images.length, intervalSeconds]);
+  }, [index, images.length, intervalSeconds, dragging]);
   return (
-    <div className="hero-card hero-slides" {...swipe}>
-      {images.map((src, i) => <img key={src} {...optimized(src, "(max-width: 760px) min(82vw, 432px), 432px")} alt={i === index ? alt : ""} className={i === index ? "active" : ""} />)}
+    <div className="hero-card hero-slides" {...swipe.handlers}>
+      {images.map((src, i) => <img key={src} {...optimized(src, sizes)} alt={i === index ? alt : ""} className={`hero-photo ${i === index ? "active" : ""}`} />)}
+      {swipe.drag && (
+        <PhotoSwipePreview drag={swipe.drag} current={optimized(images[index], sizes)}
+          adjacent={optimized(images[(index + swipe.drag.direction + images.length) % images.length], sizes)} />
+      )}
       {images.length > 1 && (
         <div className="hero-slides-dots">
           {images.map((_, i) => <button key={i} type="button" className={i === index ? "active" : ""} onClick={() => setIndex(i)} aria-label={`Foto ${i + 1}`} />)}

@@ -8,6 +8,7 @@ import { Icon } from "./Icons";
 import YoutubeVideo from "./YoutubeVideo";
 import { optimized } from "@/lib/image";
 import { usePhotoSwipe } from "./usePhotoSwipe";
+import PhotoSwipePreview from "./PhotoSwipePreview";
 
 type Slide = { type: "image"; src: string } | { type: "youtube"; id: string };
 
@@ -36,6 +37,11 @@ export default function MediaCarousel({ product, color, className = "", playVide
     setIndex(i => (i + direction + slides.length) % slides.length);
   });
 
+  const sizes = "(max-width: 760px) 50vw, (max-width: 1220px) 25vw, 300px";
+  const photo = (slide: Slide) => slide.type === "image"
+    ? optimized(slide.src, sizes)
+    : { src: `https://i.ytimg.com/vi/${slide.id}/hqdefault.jpg` };
+
   const go = (e: MouseEvent, i: number) => {
     e.preventDefault();
     e.stopPropagation();
@@ -43,11 +49,11 @@ export default function MediaCarousel({ product, color, className = "", playVide
   };
 
   return (
-    <div className={`product-image-wrap ${className}`.trim()} data-count={slides.length} {...swipe}>
+    <div className={`product-image-wrap ${className}`.trim()} data-count={slides.length} {...swipe.handlers}>
       <div className="media-track" style={{ transform: `translateX(-${index * 100}%)` }}>
         {slides.map((s, i) => (
           <div className="media-slide" key={i}>
-            {s.type === "image" && <img {...optimized(s.src, "(max-width: 760px) 50vw, (max-width: 1220px) 25vw, 300px")} alt={product.name} loading="lazy" />}
+            {s.type === "image" && <img {...optimized(s.src, sizes)} alt={product.name} loading="lazy" />}
             {s.type === "image" && i === index && imageLink}
             {/* O vídeo só carrega quando a pessoa chega nele no carrossel. */}
             {s.type === "youtube" && (i === index
@@ -60,6 +66,10 @@ export default function MediaCarousel({ product, color, className = "", playVide
         ))}
         {slides.length === 0 && <div className="media-slide media-empty">Sem foto</div>}
       </div>
+      {swipe.drag && slides[index] && (
+        <PhotoSwipePreview drag={swipe.drag} current={photo(slides[index])}
+          adjacent={photo(slides[(index + swipe.drag.direction + slides.length) % slides.length])} />
+      )}
       {multi && (
         <>
           <button className="media-nav prev" type="button" aria-label="Anterior" onClick={e => go(e, index - 1)}>‹</button>
