@@ -162,14 +162,11 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
 export async function printLabel(orderId: number) {
   const order = await loadOrder(orderId);
   if (!order.label) throw new Error("O pedido ainda não tem etiqueta.");
-  const label = order.label.status === "paid" || order.label.status === "pending"
-    ? await refreshLabel(orderId)
-    : order.label;
-  if (!label || !["generated", "received", "posted", "delivered"].includes(label.status)) {
-    throw new Error(label?.status === "paid"
-      ? "O Melhor Envio ainda está processando a etiqueta. Aguarde um pouco e clique em Gerar link de impressão de novo."
-      : `A etiqueta ainda não está disponível para impressão no Melhor Envio (status: ${label?.status ?? "indisponível"}).`);
+  const label = order.label;
+  if (!["paid", "pending", "generated", "received", "posted", "delivered"].includes(label.status)) {
+    throw new Error(`A etiqueta ainda não está disponível para impressão (status: ${label.status}).`);
   }
+  // A impressão consulta o envio diretamente, mesmo quando o rastreio ainda mostra "released".
   const result = await meApi<{ url?: string; message?: string }>("/me/shipment/print", { mode: "public", orders: [label.id] });
   if (!result?.url) throw new Error(result?.message || "O Melhor Envio não devolveu o link da etiqueta.");
   return result.url;
