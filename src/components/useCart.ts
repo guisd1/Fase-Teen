@@ -51,7 +51,7 @@ function readJson<T>(key: string, fallback: T): T {
 const sameLine = (a: CartItem, id: number, size: string, color: string) =>
   a.id === id && a.size === size && a.color === color;
 
-export function useCart(storeId: string, products: Product[], shippingDiscount: Promotions["shippingDiscount"], giftPromotion: Promotions["gift"]) {
+export function useCart(storeId: string, products: Product[], shippingDiscount: Promotions["shippingDiscount"], gifts: Promotions["gifts"]) {
   const cartKey = `${storeId}:cart`;
   const checkoutKey = `${storeId}:checkout`;
 
@@ -141,7 +141,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   const total = subtotal - discount + (freight ?? 0);
   // Total pagando no Pix: produtos pelo preço do Pix; o cupom vale sobre esse valor (como no servidor).
   const pixSubtotal = items.reduce((s, x) => s + x.product.pixPrice * x.qty, 0);
-  const gift = orderGift(giftPromotion, pixSubtotal, products, items.map(i => ({ ...i, productId: i.id })));
+  const gift = orderGift(gifts, pixSubtotal, products, items.map(i => ({ ...i, productId: i.id })));
   const giftId = gift?.productId ?? null;
   useEffect(() => {
     if (hydrated && quotedCep.current && quotedGift.current !== giftId) resetShipping();

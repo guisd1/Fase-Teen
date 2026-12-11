@@ -4,8 +4,15 @@ import { stockProblem } from "./stock-check";
 type StockLine = Parameters<typeof stockProblem>[0][number];
 type GiftProduct = Parameters<typeof stockProblem>[1][number];
 
-export function orderGift<T extends GiftProduct>(promotion: GiftPromotion | null, subtotal: number, products: T[], paid: StockLine[]) {
-  if (!promotion || !paid.length || Math.round(subtotal * 100) < Math.round(promotion.minSubtotal * 100)) return null;
+export function giftTier(gifts: GiftPromotion[], subtotal: number) {
+  const cents = Math.round(subtotal * 100);
+  return gifts.reduce<GiftPromotion | null>((tier, gift) =>
+    Math.round(gift.minSubtotal * 100) <= cents && (!tier || gift.minSubtotal > tier.minSubtotal) ? gift : tier, null);
+}
+
+export function orderGift<T extends GiftProduct>(gifts: GiftPromotion[], subtotal: number, products: T[], paid: StockLine[]) {
+  const promotion = giftTier(gifts, subtotal);
+  if (!promotion || !paid.length) return null;
   const product = products.find(p => p.id === promotion.productId);
   if (!product) return null;
   const colors = product.colors.length ? product.colors : [""];

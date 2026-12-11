@@ -533,29 +533,41 @@ export async function savePromotionsAction(form: FormData) {
 export async function saveGiftPromotionAction(form: FormData) {
   await requireAdmin();
   const fail = (message: string) => redirect(`/admin/promocoes?erro=${encodeURIComponent(message)}#brindes`);
-  let gift: Promotions["gift"] = null;
+  const gifts: Promotions["gifts"] = [];
   if (form.get("giftOn") === "on") {
-    const productId = Number(form.get("giftProductId"));
-    if (!Number.isInteger(productId) || productId <= 0) return fail("Escolha o produto que será usado como brinde.");
-    let minSubtotal: number | null;
-    try {
-      minSubtotal = toNumber(String(form.get("giftMinimum") ?? ""), "Valor mínimo do brinde");
-    } catch (error) {
-      return fail((error as Error).message);
+    const products = form.getAll("giftProductId");
+    const minimums = form.getAll("giftMinimum");
+    if (!products.length || products.length > 12 || products.length !== minimums.length) {
+      return fail("Cadastre entre 1 e 12 faixas de brinde.");
     }
-    if (minSubtotal === null || minSubtotal <= 0 || Math.round(minSubtotal * 100) / 100 !== minSubtotal) {
-      return fail("Informe um valor mínimo positivo com até duas casas decimais.");
+    for (const [i, rawId] of products.entries()) {
+      const productId = Number(rawId);
+      if (!Number.isInteger(productId) || productId <= 0) return fail(`Escolha o produto da faixa ${i + 1}.`);
+      let minSubtotal: number | null;
+      try {
+        minSubtotal = toNumber(String(minimums[i]), `Valor mínimo da faixa ${i + 1}`);
+      } catch (error) {
+        return fail((error as Error).message);
+      }
+      if (minSubtotal === null || minSubtotal <= 0 || Math.round(minSubtotal * 100) / 100 !== minSubtotal) {
+        return fail(`Informe um valor mínimo válido na faixa ${i + 1}.`);
+      }
+      if (gifts.some(gift => gift.minSubtotal === minSubtotal)) return fail("Cada faixa precisa ter um valor mínimo diferente.");
+      gifts.push({ productId, minSubtotal });
     }
-    const product = await adminGetProduct(productId);
-    if (!product?.active || product.price === null || product.price <= 0) {
-      return fail("Escolha um produto ativo com preço cadastrado para usar como brinde.");
+    const catalog = new Map((await adminListProducts()).map(product => [product.id, product]));
+    for (const gift of gifts) {
+      const product = catalog.get(gift.productId);
+      if (!product?.active || product.price === null || product.price <= 0) {
+        return fail("Escolha produtos ativos com preço cadastrado para usar como brinde.");
+      }
+      if (![product.weightKg, product.heightCm, product.widthCm, product.lengthCm].every(value => value && value > 0)) {
+        return fail(`Cadastre o peso e as dimensões de ${product.name} para calcular o frete.`);
+      }
     }
-    if (![product.weightKg, product.heightCm, product.widthCm, product.lengthCm].every(value => value && value > 0)) {
-      return fail("Cadastre o peso e as dimensões do brinde no produto para calcular o frete.");
-    }
-    gift = { productId, minSubtotal };
   }
-  await savePromotions({ ...await getPromotions(), gift });
+  gifts.sort((a, b) => a.minSubtotal - b.minSubtotal);
+  await savePromotions({ ...await getPromotions(), gifts });
   refreshSite();
   redirect("/admin/promocoes?ok=1#brindes");
 }

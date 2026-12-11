@@ -67,7 +67,7 @@ export async function POST(request: Request) {
 
   const promos = await getPromotions();
   const ids = rawItems.map(i => Number((i as { id?: unknown })?.id)).filter(Number.isInteger);
-  if (promos.gift) ids.push(promos.gift.productId);
+  ids.push(...promos.gifts.map(gift => gift.productId));
   const catalog = await getShippingInfo([...new Set(ids)]);
   const items: OrderItem[] = [];
   // Preço do Pix de cada item (o pedido guarda o preço cheio, do cartão).
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
   if (outOfStock) return reply(409, { error: outOfStock, stockChanged: true });
 
   const pixSubtotal = round(items.reduce((sum, i, index) => sum + pixPrices[index] * i.qty, 0));
-  const gift = orderGift(promos.gift, pixSubtotal, catalog, items);
+  const gift = orderGift(promos.gifts, pixSubtotal, catalog, items);
   if (body?.giftProductId !== undefined && body.giftProductId !== (gift?.productId ?? null)) {
     return reply(409, { error: "O brinde mudou ou esgotou. Atualize a página e confira o carrinho.", stockChanged: true });
   }

@@ -65,8 +65,8 @@ export const getPromotions = cache(async (): Promise<Promotions> => {
   if (!hasDatabase()) return DEFAULT_PROMOTIONS;
   const [row] = await getDb().select().from(settings).where(eq(settings.key, PROMO_KEY));
   if (!row) return DEFAULT_PROMOTIONS;
-  const v = row.value as Partial<Promotions>;
-  const gift = v.gift;
+  const v = row.value as Partial<Promotions> & { gift?: Promotions["gifts"][number] | null };
+  const gifts = Array.isArray(v.gifts) ? v.gifts : v.gift ? [v.gift] : [];
   const shipping = v.shippingDiscount;
   const minSubtotal = Number(shipping?.minSubtotal);
   const percent = Number(shipping?.percent);
@@ -86,7 +86,7 @@ export const getPromotions = cache(async (): Promise<Promotions> => {
   return {
     shippingDiscount: Number.isFinite(minSubtotal) && minSubtotal > 0 && percent > 0 && percent < 100
       ? { minSubtotal, percent } : null,
-    gift: gift && Number.isInteger(gift.productId) && gift.productId > 0 && Number.isFinite(gift.minSubtotal) && gift.minSubtotal > 0 ? gift : null,
+    gifts: gifts.filter(gift => gift && Number.isInteger(gift.productId) && gift.productId > 0 && Number.isFinite(gift.minSubtotal) && gift.minSubtotal > 0),
     welcomeCoupon: typeof v.welcomeCoupon === "string" && v.welcomeCoupon ? v.welcomeCoupon : null,
     firstVisitCouponCode: normalizeCode(v.firstVisitCouponCode) || FIRST_VISIT_CODE,
     firstVisitCoupon,

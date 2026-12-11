@@ -9,6 +9,7 @@ import { Icon } from "./Icons";
 import { optimized } from "@/lib/image";
 import { discountedFreight, flashLive } from "@/lib/promotions";
 import { useShop } from "./ShopShell";
+import { giftTier } from "@/lib/gift";
 import { isPreorder, PREORDER_DAYS } from "@/lib/preorder";
 import { CartFlashNote } from "./Countdown";
 
@@ -46,7 +47,9 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
   cepInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const { items, gift, deliveryMode, selectedShipping } = cart;
-  const { promotions: { flash, gift: giftPromotion }, products, now, onlinePayments } = useShop();
+  const { promotions: { flash, gifts }, products, now, onlinePayments } = useShop();
+  const giftPromotion = [...gifts].sort((a, b) => a.minSubtotal - b.minSubtotal)
+    .find(tier => Math.round(tier.minSubtotal * 100) > Math.round(cart.pixSubtotal * 100)) ?? giftTier(gifts, cart.pixSubtotal);
   const giftProduct = giftPromotion && products.find(p => p.id === giftPromotion.productId);
   const subtotal = onlinePayments ? cart.pixSubtotal : cart.subtotal;
   const discount = onlinePayments ? cart.pixDiscount : cart.discount;

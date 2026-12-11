@@ -94,7 +94,7 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
 }) {
   const t = store.texts;
   const { products, now } = useLivePrices(serverProducts, promotions);
-  const cart = useCart(store.id, products, promotions.shippingDiscount, promotions.gift);
+  const cart = useCart(store.id, products, promotions.shippingDiscount, promotions.gifts);
   const router = useRouter();
   const pathname = usePathname();
 
