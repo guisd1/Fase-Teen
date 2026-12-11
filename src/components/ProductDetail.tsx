@@ -41,6 +41,12 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
   const chart = product.sizeChart;
   const hasPreorder = product.sizes.some(s => s.preorder);
   const preorder = isPreorder(product, size);
+  const preorderDescription = hasPreorder && product.description && (
+    <>
+      <h2>Descrição</h2>
+      <p>{product.description}</p>
+    </>
+  );
 
   useEffect(() => {
     track("view", product.id);
@@ -84,12 +90,7 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
         {hasPreorder ? (
           <div className="product-gallery-column">
             <ProductGallery key={color} product={product} color={color} />
-            {product.description && (
-              <div className="product-description-below">
-                <h2>Descrição</h2>
-                <p>{product.description}</p>
-              </div>
-            )}
+            {preorderDescription && <div className="product-description-below">{preorderDescription}</div>}
           </div>
         ) : <ProductGallery key={color} product={product} color={color} />}
         <div className="quick-info">
@@ -208,6 +209,7 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
             )}
             {(preorder || store.commerce.shippingNote) && <li><Icon name="bag" /> <span>{preorder ? `Pré-venda: enviado em até ${PREORDER_DAYS} dias úteis após a confirmação do pagamento.` : store.commerce.shippingNote}</span></li>}
           </ul>
+          {preorderDescription && <div className="product-description-below product-description-mobile">{preorderDescription}</div>}
           <ProductShipping product={product} />
         </div>
       </div>

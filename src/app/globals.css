@@ -389,6 +389,11 @@ img { max-width: 100%; display: block; }
 .product-gallery-column { min-width: 0; }
 .product-description-below { contain: inline-size; overflow-wrap: anywhere; padding: 0 24px 24px; color: var(--muted); font-size: 14px; }
 .product-description-below h2 { color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+.product-description-mobile { display: none; }
+@media (max-width: 760px) {
+  .product-gallery-column .product-description-below { display: none; }
+  .product-description-mobile { display: block; padding: 0; margin: 16px 0; }
+}
 .preorder-notice { margin: 15px 0; padding: 12px 14px; border-radius: 12px; background: var(--primary-soft); font-size: 13px; }
 .preorder-notice p { margin-top: 4px; }
 .cart-item .preorder-label { display: block; color: var(--primary-dark); font-weight: 700; }
