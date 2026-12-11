@@ -55,7 +55,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               {order.items.map((i, idx) => (
                 <tr key={idx}>
                   <td><Link href={`/admin/produtos/${i.productId}`}><strong>{i.name}</strong></Link>{i.reference && <small>Ref.: {i.reference}</small>}</td>
-                  <td>{i.size || "—"}</td>
+                  <td>{i.size || "—"}{i.preorder && <small>Pré-venda · até 7 dias úteis</small>}</td>
                   <td>{i.color || "—"}</td>
                   <td>{i.qty}</td>
                   <td>{i.giftOriginalPrice !== undefined ? "Brinde" : money(i.price)}</td>

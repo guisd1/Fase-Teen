@@ -9,6 +9,7 @@ import { Icon } from "./Icons";
 import { optimized } from "@/lib/image";
 import { discountedFreight, flashLive } from "@/lib/promotions";
 import { useShop } from "./ShopShell";
+import { isPreorder, PREORDER_DAYS } from "@/lib/preorder";
 import { CartFlashNote } from "./Countdown";
 
 function CouponBox({ cart }: { cart: Cart }) {
@@ -90,6 +91,7 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
                 <h4>{x.product.name}</h4>
                 {x.product.reference && <small className="item-ref">Ref.: {x.product.reference}</small>}
                 <small>Tamanho: {x.size || "-"} • Cor: {x.color || "-"}</small>
+                {isPreorder(x.product, x.size) && <small className="preorder-label">Pré-venda</small>}
                 <div className={`cart-item-price ${onlinePayments ? "cart-pix-price" : ""}`}>
                   {money(onlinePayments ? x.product.pixPrice : x.product.price)}{onlinePayments && " no Pix"}
                 </div>
@@ -122,6 +124,7 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
           </div>
         ) : (
           <div className="cart-footer">
+            {cart.hasPreorder && <p className="preorder-notice">Seu pedido inclui pré-venda. {delivery ? "Postagem do pedido" : "Disponível para retirada"} em até {PREORDER_DAYS} dias úteis após a confirmação do pagamento.</p>}
             {flashInCart && <CartFlashNote endsAt={flash.endsAt} percent={flash.percent} />}
             <div className="shipping-box">
               <div className="shipping-title-row">

@@ -5,6 +5,7 @@ import type { StoreConfig } from "@/stores/types";
 import { cleanCep, formatCep, money, withRef } from "@/lib/format";
 import { hasWhatsapp, whatsappUrl } from "@/lib/whatsapp";
 import type { Address, Cart } from "./useCart";
+import { isPreorder, PREORDER_DAYS } from "@/lib/preorder";
 import PixPayment, { useOrderStatus, type PixData } from "./PixPayment";
 import { FIRST_VISIT_CODE } from "@/lib/coupon";
 import { orderSource } from "@/lib/traffic-source";
@@ -50,7 +51,7 @@ interface Registered {
 const orderBody = (cart: Cart, data: FormData, paymentMethod: PaymentChoice) => JSON.stringify({
   paymentMethod,
   customer: { name: data.name, phone: data.phone, email: data.email, document: cart.deliveryMode === "delivery" ? cleanCpf(data.cpf) : undefined },
-  items: cart.items.map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty })),
+  items: cart.items.map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty, preorder: isPreorder(x.product, x.size) })),
   giftProductId: cart.gift?.productId ?? null,
   deliveryMode: cart.deliveryMode,
   address: { ...data, cep: cleanCep(data.cep) },
@@ -120,11 +121,13 @@ function orderMessage(store: StoreConfig, cart: Cart, data: FormData, order: Reg
   return [
     `Olá! Quero fazer um pedido na *${store.name}*.`,
     ...(order ? [`*Pedido nº ${order.code}*`] : []), "",
-    "*Produtos:*", ...cart.items.map(x => `• ${withRef(x.product.name, x.product.reference)} | Tam. ${x.size} | Cor: ${x.color} | Qtd: ${x.qty} | ${money(x.product.price * x.qty)}`), "",
+    "*Produtos:*", ...cart.items.map(x => `• ${withRef(x.product.name, x.product.reference)} | Tam. ${x.size} | Cor: ${x.color} | Qtd: ${x.qty} | ${money(x.product.price * x.qty)}${isPreorder(x.product, x.size) ? " | Pré-venda" : ""}`), "",
     ...(cart.gift ? [`*Brinde:* ${withRef(cart.gift.product.name, cart.gift.product.reference)} • 1 un.`] : []),
     `*Subtotal:* ${money(cart.subtotal)}`,
     ...(discount > 0 ? [`*Cupom ${couponCode}:* − ${money(discount)}`] : []),
-    `*Entrega:* ${delivery}`, `*TOTAL:* ${money(total)}`, "",
+    `*Entrega:* ${delivery}`,
+    ...(cart.hasPreorder ? [`*Pré-venda:* postagem ou retirada em até ${PREORDER_DAYS} dias úteis após a confirmação do pagamento.`] : []),
+    `*TOTAL:* ${money(total)}`, "",
     `*Nome:* ${data.name}`, `*WhatsApp:* ${data.phone}`, `*E-mail:* ${data.email}`,
     ...addressLines,
     `*Observações:* ${data.notes || "Não informado"}`, "", "Aguardo confirmação de estoque, pagamento e envio."
@@ -172,7 +175,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const [registered, setRegistered] = useState<{ key: string; order: Registered | null; url: string } | null>(null);
   const delivery = cart.deliveryMode === "delivery";
   // Mudar qualquer dado depois de registrar pede um novo registro (e uma nova mensagem).
-  const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code, cart.gift?.productId]);
+  const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code, cart.gift?.productId, cart.hasPreorder]);
   const ready = registered?.key === orderKey ? registered : null;
 
   const set = (field: keyof FormData) => (e: { target: { value: string } }) =>
@@ -312,6 +315,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
         <p className="eyebrow">FINALIZAR PEDIDO</p>
         <h2>Quase lá</h2>
         <p className="checkout-intro">{store.texts.checkout.intro}</p>
+        {cart.hasPreorder && <p className="preorder-notice">Pedido com pré-venda. {delivery ? "Postagem" : "Retirada"} em até {PREORDER_DAYS} dias úteis após a confirmação do pagamento.</p>}
         <form onSubmit={submit}>
           <div className="checkout-section-title">Dados do cliente</div>
           <div className="form-grid">

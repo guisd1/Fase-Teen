@@ -18,6 +18,7 @@ import { markCartRecovered } from "@/db/recovery";
 import { notifySale } from "@/lib/order-email";
 import { notifyOrderPush } from "@/lib/push";
 import { adminGetOrder } from "@/db/orders";
+import { isPreorder } from "@/lib/preorder";
 import { orderGift } from "@/lib/gift";
 import { stockProblem } from "@/lib/stock-check";
 
@@ -71,14 +72,20 @@ export async function POST(request: Request) {
   const items: OrderItem[] = [];
   // Preço do Pix de cada item (o pedido guarda o preço cheio, do cartão).
   const pixPrices: number[] = [];
-  for (const raw of rawItems as { id?: unknown; size?: unknown; color?: unknown; qty?: unknown }[]) {
+  for (const raw of rawItems as { id?: unknown; size?: unknown; color?: unknown; qty?: unknown; preorder?: unknown }[]) {
     const product = catalog.find(p => p.id === Number(raw?.id));
     if (!product) return reply(400, { error: "Um dos produtos do carrinho não está mais disponível. Atualize a página." });
+    const size = str(raw.size, 30);
+    const preorder = isPreorder(product, size);
+    if (typeof raw.preorder === "boolean" && raw.preorder !== preorder) {
+      return reply(409, { error: "O prazo de um tamanho mudou. Atualize a página e confira o carrinho.", stockChanged: true });
+    }
     items.push({
       productId: product.id,
       name: product.name,
       reference: product.reference,
-      size: str(raw.size, 30),
+      size,
+      ...(preorder && { preorder: true }),
       color: str(raw.color, 60),
       qty: Math.max(1, Math.min(50, Math.floor(Number(raw.qty) || 1))),
       price: product.cardPrice

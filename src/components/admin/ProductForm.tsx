@@ -89,6 +89,11 @@ export default function ProductForm({ id, initial, categories, youtubeConnected,
   // ---- Tamanhos e estoque ----
   const setSize = (i: number, patch: Partial<ProductSize>) =>
     set("sizes", form.sizes.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
+  const preorderEnabled = form.sizes.some(s => s.preorder === true);
+  const togglePreorder = (enabled: boolean) => {
+    const sizes = form.sizes.length ? form.sizes : [{ size: "Único", stock: 0 }];
+    set("sizes", sizes.map(s => ({ ...s, preorder: enabled })));
+  };
   const addSize = () => set("sizes", [...form.sizes, { size: "", stock: 0 }]);
   const removeSize = (i: number) => set("sizes", form.sizes.filter((_, idx) => idx !== i));
 
@@ -279,12 +284,27 @@ export default function ProductForm({ id, initial, categories, youtubeConnected,
 
       <section className="admin-card">
         <h2>Tamanhos e estoque</h2>
+        <label className="admin-check">
+          <input type="checkbox" checked={preorderEnabled} onChange={e => togglePreorder(e.target.checked)} />
+          Ativar pré-venda
+        </label>
+        {preorderEnabled && (
+          <p className="admin-hint">Marque apenas os tamanhos em pré-venda. Informe no estoque quantas unidades poderão ser encomendadas. Os tamanhos marcados têm prazo de postagem de até 7 dias úteis.</p>
+        )}
         {form.sizes.length === 0 && <p className="admin-hint">Sem tamanhos, o produto é vendido como tamanho único e sem controle de estoque.</p>}
         {form.sizes.map((s, i) => (
-          <div className="admin-size-row" key={i}>
-            <input placeholder="Tamanho (ex.: 10)" value={s.size} onChange={e => setSize(i, { size: e.target.value })} />
-            <StockFields size={s} colors={colorList} onChange={value => setSize(i, { stock: value.stock, stockByColor: value.stockByColor })} />
-            <button type="button" className="admin-icon-btn" onClick={() => removeSize(i)} aria-label="Remover tamanho">✕</button>
+          <div key={i}>
+            <div className="admin-size-row">
+              <input placeholder="Tamanho (ex.: 10)" value={s.size} onChange={e => setSize(i, { size: e.target.value })} />
+              <StockFields size={s} colors={colorList} onChange={value => setSize(i, { stock: value.stock, stockByColor: value.stockByColor })} />
+              <button type="button" className="admin-icon-btn" onClick={() => removeSize(i)} aria-label="Remover tamanho">✕</button>
+            </div>
+            {preorderEnabled && (
+              <label className="admin-check">
+                <input type="checkbox" checked={s.preorder === true} onChange={e => setSize(i, { preorder: e.target.checked })} />
+                Pré-venda{s.size && ` — tamanho ${s.size}`}
+              </label>
+            )}
           </div>
         ))}
         <button type="button" className="btn btn-light" onClick={addSize}>+ Adicionar tamanho</button>

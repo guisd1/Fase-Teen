@@ -154,11 +154,12 @@ function promoFields(input: ProductInput) {
 function cleanStock(size: ProductSize, colors: string[]): ProductSize {
   const quantity = (value: number) => Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   const stock = quantity(size.stock);
-  if (!size.stockByColor || !colors.length) return { size: size.size.trim(), stock };
+  const entry = { size: size.size.trim(), ...(size.preorder === true && { preorder: true }) };
+  if (!size.stockByColor || !colors.length) return { ...entry, stock };
   const byColor = size.stockByColor;
   if (!Object.keys(byColor).length && stock) throw new Error(`Informe o estoque por cor do tamanho ${size.size}.`);
   const stockByColor = Object.fromEntries(colors.map(color => [color, quantity(Object.hasOwn(byColor, color) ? byColor[color] : 0)]));
-  return { size: size.size.trim(), stock: Object.values(stockByColor).reduce((sum, value) => sum + value, 0), stockByColor };
+  return { ...entry, stock: Object.values(stockByColor).reduce((sum, value) => sum + value, 0), stockByColor };
 }
 
 function toRow(input: ProductInput): NewProductRow {
@@ -272,7 +273,7 @@ export async function saveStock(changes: { id: number; sizes: ProductSize[] }[])
     const edits = new Map(c.sizes.map(s => [s.size, s]));
     const sizes = p.sizes.map(s => {
       const edit = edits.get(s.size);
-      return edit ? cleanStock(edit, p.colors) : s;
+      return edit ? cleanStock({ ...edit, preorder: s.preorder }, p.colors) : s;
     });
     return [{ id: p.id, sizes }];
   });

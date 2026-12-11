@@ -20,6 +20,7 @@ import { landedFromOutside, track } from "@/lib/track";
 import { detectSource } from "@/lib/traffic-source";
 import { optimized } from "@/lib/image";
 import { variantStock } from "@/lib/stock-check";
+import { isPreorder, PREORDER_DAYS } from "@/lib/preorder";
 
 export default function ProductDetail({ product: initial, reviewSummary, children }: {
   product: Product;
@@ -38,6 +39,8 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
   const [shared, setShared] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
   const chart = product.sizeChart;
+  const hasPreorder = product.sizes.some(s => s.preorder);
+  const preorder = isPreorder(product, size);
 
   useEffect(() => {
     track("view", product.id);
@@ -49,7 +52,7 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
   const outOfStock = soldOut(product) || variantStock(product, size, color) === 0;
   // Estoque baixo do tamanho escolhido (painel → Promoções); null = não mostra.
   const sizeStock = variantStock(product, size, color);
-  const lowStock = promotions.lowStockLimit !== null && sizeStock > 0 && sizeStock <= promotions.lowStockLimit ? sizeStock : null;
+  const lowStock = !preorder && promotions.lowStockLimit !== null && sizeStock > 0 && sizeStock <= promotions.lowStockLimit ? sizeStock : null;
   const installments = store.commerce.installments;
   const returnDays = store.commerce.returnDays ?? 0;
 
@@ -78,7 +81,17 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
       </nav>
       <div className="quick-product">
         {/* key: volta para a primeira foto ao trocar de cor */}
-        <ProductGallery key={color} product={product} color={color} />
+        {hasPreorder ? (
+          <div className="product-gallery-column">
+            <ProductGallery key={color} product={product} color={color} />
+            {product.description && (
+              <div className="product-description-below">
+                <h2>Descrição</h2>
+                <p>{product.description}</p>
+              </div>
+            )}
+          </div>
+        ) : <ProductGallery key={color} product={product} color={color} />}
         <div className="quick-info">
           {product.category && <div className="product-category">{product.category}</div>}
           <div className="product-title-row">
@@ -95,7 +108,22 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
           {product.promo && (product.promo.endsAt
             ? <PromoCountdown percent={product.promo.percent} endsAt={product.promo.endsAt} />
             : <div className="promo-note">Promoção de {Math.round(product.promo.percent)}% off</div>)}
-          {product.description && <p className="quick-desc">{product.description}</p>}
+          {hasPreorder ? (
+            <div className="preorder-notice" aria-live="polite">
+              {preorder ? (
+                <>
+                  <strong>Pré-venda · tamanho {size}</strong>
+                  <p>Reserve sua peça agora. Este tamanho não está à pronta entrega e será enviado em até {PREORDER_DAYS} dias úteis após a confirmação do pagamento. O prazo da transportadora começa após a postagem.</p>
+                </>
+              ) : (
+                <>
+                  <strong>{size ? `Pronta entrega · tamanho ${size}` : "Pré-venda por tamanho"}</strong>
+                  {size && <p>{store.commerce.shippingNote}</p>}
+                  <p>Os tamanhos marcados como pré-venda são enviados em até {PREORDER_DAYS} dias úteis.</p>
+                </>
+              )}
+            </div>
+          ) : product.description && <p className="quick-desc">{product.description}</p>}
           {product.composition && (
             <div className="option-row">
               <span>COMPOSIÇÃO / DETALHES</span>
@@ -112,10 +140,10 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
                     key={s.size}
                     type="button"
                     disabled={stock <= 0}
-                    title={stock <= 0 ? "Esgotado" : `${stock} em estoque`}
+                    title={stock <= 0 ? "Esgotado" : s.preorder ? "Pré-venda" : `${stock} em estoque`}
                     className={`option-chip ${s.size === size ? "active" : ""}`}
                     onClick={() => setSize(s.size)}
-                  >{s.size}</button>;
+                  >{s.size}{s.preorder && <small>Pré-venda</small>}</button>;
                 })}
               </div>
               {lowStock !== null && (
@@ -178,7 +206,7 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
             {onlinePayments && (
               <li><Icon name="lock" /> <span>Compra 100% segura pelo Mercado Pago: Pix ou cartão{installments > 1 ? ` em até ${installments}x sem acréscimo` : ""}. <Link href="/institucional/perguntas">Formas de pagamento</Link></span></li>
             )}
-            {store.commerce.shippingNote && <li><Icon name="bag" /> <span>{store.commerce.shippingNote}</span></li>}
+            {(preorder || store.commerce.shippingNote) && <li><Icon name="bag" /> <span>{preorder ? `Pré-venda: enviado em até ${PREORDER_DAYS} dias úteis após a confirmação do pagamento.` : store.commerce.shippingNote}</span></li>}
           </ul>
           <ProductShipping product={product} />
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { isPreorder } from "@/lib/preorder";
 import { orderGift } from "@/lib/gift";
 import { variantStock } from "@/lib/stock-check";
 
@@ -301,7 +302,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
   };
 
   return {
-    items, gift, count, subtotal, freight, discount, total, pixSubtotal, pixDiscount, pixFreight, pixTotal, shippingDiscount, shippingDiscountPercent, missingForShippingDiscount, qualifyingSubtotal,
+    items, gift, hasPreorder: items.some(i => isPreorder(i.product, i.size)), count, subtotal, freight, discount, total, pixSubtotal, pixDiscount, pixFreight, pixTotal, shippingDiscount, shippingDiscountPercent, missingForShippingDiscount, qualifyingSubtotal,
     coupon, couponStatus, applyCoupon, removeCoupon, clearCart,
     addToCart, changeQty, canIncrease, removeItem,
     deliveryMode, setDeliveryMode,

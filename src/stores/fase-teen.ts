@@ -113,7 +113,7 @@ const faseTeen: StoreConfig = {
     trocas: {
       title: "Trocas, devoluções e envio",
       paragraphs: [
-        "PRAZO DE ENVIO: os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. O prazo de entrega da transportadora começa a contar a partir da postagem e aparece no cálculo do frete.",
+        "PRAZO DE ENVIO: os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. Pedidos com pré-venda são postados em até 7 dias úteis. O prazo de entrega da transportadora começa a contar a partir da postagem e aparece no cálculo do frete.",
         "TROCA POR TAMANHO: você pode trocar a peça por outro tamanho do mesmo modelo em até 7 dias corridos após o recebimento, conforme a disponibilidade em estoque. A peça deve voltar sem uso, sem lavagem e com a etiqueta. O frete para enviar a peça e para receber o novo tamanho é por conta da cliente. Para acertar de primeira, cada peça tem uma tabela de medidas na página do produto: confira antes de comprar e, em caso de dúvida, fale com a gente pelo WhatsApp.",
         "DIREITO DE DESISTÊNCIA: como toda compra pela internet (art. 49 do Código de Defesa do Consumidor), você pode desistir da compra em até 7 dias corridos após o recebimento. A peça deve voltar sem uso, sem lavagem e com a etiqueta. O frete de devolução é por conta da cliente. Depois que recebermos e conferirmos a peça, devolvemos o valor pago pela mesma forma de pagamento.",
         "DEFEITO DE FABRICAÇÃO: se a peça chegar com defeito, avise-nos pelo WhatsApp em até 90 dias após o recebimento, com fotos. Nesse caso, a Fase Teen paga o frete e faz a troca pela mesma peça ou devolve o valor pago.",
@@ -124,7 +124,7 @@ const faseTeen: StoreConfig = {
       title: "Perguntas frequentes",
       paragraphs: ["Separamos as dúvidas mais comuns. Se a sua não estiver aqui, é só chamar a gente no WhatsApp."],
       faq: [
-        { q: "Qual o prazo de envio?", a: "Os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. O prazo de entrega da transportadora aparece quando você calcula o frete no carrinho." },
+        { q: "Qual o prazo de envio?", a: "Os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. Pedidos com pré-venda são postados em até 7 dias úteis. O prazo de entrega da transportadora aparece quando você calcula o frete no carrinho." },
         { q: "Quais as formas de pagamento?", a: "Você pode pagar no site pelo Mercado Pago, com Pix (com preço menor) ou cartão de crédito em até 3x sem acréscimo. Se preferir, também dá para finalizar pelo WhatsApp e combinar o pagamento com a gente." },
         { q: "Tem desconto no frete?", a: "Quando há uma promoção ativa, o carrinho mostra o desconto no frete e quanto falta para atingir o valor mínimo." },
         { q: "Como escolho o tamanho certo?", a: "Cada peça tem uma tabela de medidas na página do produto. Compare com as medidas de uma roupa que já sirva bem. Ficou na dúvida? Chame a gente no WhatsApp antes de comprar." },

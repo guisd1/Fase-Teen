@@ -386,6 +386,13 @@ img { max-width: 100%; display: block; }
 .quick-info h2 { font-family:var(--font-heading); font-size:40px; line-height:1.03; margin:5px 0 15px; }
 .quick-info .product-ref { font-size:12px; margin-bottom:2px; }
 .quick-desc { color:var(--muted); margin: 15px 0 20px; }
+.product-gallery-column { min-width: 0; }
+.product-description-below { padding: 0 24px 24px; color: var(--muted); font-size: 14px; }
+.product-description-below h2 { color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+.preorder-notice { margin: 15px 0; padding: 12px 14px; border-radius: 12px; background: var(--primary-soft); font-size: 13px; }
+.preorder-notice p { margin-top: 4px; }
+.cart-item .preorder-label { display: block; color: var(--primary-dark); font-weight: 700; }
+.option-chip small { display: block; font-size: 10px; }
 .quick-composition { color:var(--muted); font-size:13px; line-height:1.5; }
 .option-row { margin: 18px 0; }
 .option-row span { display:block; font-size:12px; font-weight:800; margin-bottom:8px; }

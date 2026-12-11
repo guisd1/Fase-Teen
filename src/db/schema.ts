@@ -15,6 +15,8 @@ export interface ProductSize {
   stock: number;
   /** Quantidades individuais, quando o estoque deste tamanho foi distribuído por cor. */
   stockByColor?: Record<string, number>;
+  /** Quantidade vendável em pré-venda, por tamanho. */
+  preorder?: boolean;
 }
 
 /**
@@ -97,6 +99,8 @@ export interface OrderItem {
   price: number;
   /** Preço de referência exibido para um brinde incluído por R$ 0. */
   giftOriginalPrice?: number;
+  /** Condição do tamanho no momento da compra. */
+  preorder?: boolean;
 }
 
 export interface OrderAddress {
