@@ -387,7 +387,7 @@ img { max-width: 100%; display: block; }
 .quick-info .product-ref { font-size:12px; margin-bottom:2px; }
 .quick-desc { color:var(--muted); margin: 15px 0 20px; }
 .product-gallery-column { min-width: 0; }
-.product-description-below { padding: 0 24px 24px; color: var(--muted); font-size: 14px; }
+.product-description-below { contain: inline-size; overflow-wrap: anywhere; padding: 0 24px 24px; color: var(--muted); font-size: 14px; }
 .product-description-below h2 { color: var(--ink); font-size: 17px; margin-bottom: 6px; }
 .preorder-notice { margin: 15px 0; padding: 12px 14px; border-radius: 12px; background: var(--primary-soft); font-size: 13px; }
 .preorder-notice p { margin-top: 4px; }
