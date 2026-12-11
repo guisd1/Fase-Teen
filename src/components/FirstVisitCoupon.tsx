@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { couponLabel, type CouponRule } from "@/lib/coupon";
 
-export default function FirstVisitCoupon({ storeId, onApply, couponStatus }: {
+export default function FirstVisitCoupon({ storeId, onApply, onApplied, couponStatus }: {
   storeId: string;
   onApply: (code: string) => Promise<boolean>;
+  onApplied: () => void;
   couponStatus: string;
 }) {
   const [offer, setOffer] = useState<CouponRule | null>(null);
@@ -52,7 +53,10 @@ export default function FirstVisitCoupon({ storeId, onApply, couponStatus }: {
         setApplying(true);
         const applied = await onApply(offer.code);
         setApplying(false);
-        if (applied) dialog.current?.close();
+        if (applied) {
+          dialog.current?.close();
+          onApplied();
+        }
       }}>{applying ? "Aplicando..." : "Usar cupom"}</button>
       {applying || couponStatus ? <p role="status">{couponStatus}</p> : null}
     </dialog>

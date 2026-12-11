@@ -193,11 +193,18 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
       <a className="floating-whatsapp" href={whatsappUrl(store, whatsappText ?? t.whatsappGreeting)} target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><WhatsappIcon /></a>
 
       {promotions.firstVisitCoupon?.active && (
-        <FirstVisitCoupon storeId={store.id} couponStatus={cart.couponStatus} onApply={async code => {
-          const applied = await cart.applyCoupon(code);
-          if (applied) setCartOpen(true);
-          return applied;
-        }} />
+        <FirstVisitCoupon
+          storeId={store.id}
+          couponStatus={cart.couponStatus}
+          onApply={cart.applyCoupon}
+          onApplied={() => {
+            if (pathname === "/" && window.location.hash === "#colecao") {
+              document.getElementById("colecao")?.scrollIntoView();
+            } else {
+              router.push("/#colecao");
+            }
+          }}
+        />
       )}
 
       <CartDrawer

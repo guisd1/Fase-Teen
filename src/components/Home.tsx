@@ -142,18 +142,20 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
           </div>
         </div>
         <div className="hero-art">
-          <div className="hero-pill">{t.hero.pill}</div>
-          <div className="hero-card card-back" />
           {images.hero.length > 0 ? (
             <HeroSlides images={images.hero} alt={store.name} intervalSeconds={images.heroIntervalSeconds} />
           ) : t.hero.image ? (
             <img className="hero-card hero-image" src={t.hero.image} alt={store.name} />
           ) : (
-            <div className={`hero-card card-front ${store.logo.subAlign === "right" ? "logo-sub-right" : ""}`}>
-              <span>{t.hero.cardTop}</span>
-              <strong>{t.hero.cardBottom}</strong>
-              <small>{t.hero.cardCaption}</small>
-            </div>
+            <>
+              <div className="hero-pill">{t.hero.pill}</div>
+              <div className="hero-card card-back" />
+              <div className={`hero-card card-front ${store.logo.subAlign === "right" ? "logo-sub-right" : ""}`}>
+                <span>{t.hero.cardTop}</span>
+                <strong>{t.hero.cardBottom}</strong>
+                <small>{t.hero.cardCaption}</small>
+              </div>
+            </>
           )}
         </div>
       </section>
