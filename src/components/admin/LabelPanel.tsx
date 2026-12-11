@@ -35,6 +35,7 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
+  const [printLink, setPrintLink] = useState<{ labelId: string; url: string } | null>(null);
   const [options, setOptions] = useState<Option[] | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
   const [service, setService] = useState("");
@@ -67,14 +68,25 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
     if (ok) run(() => buyLabelAction(orderId, picked.id, cpf));
   };
 
-  const print = () => start(async () => {
-    setError("");
-    const r = await printLabelAction(orderId);
-    if (r.error) setError(r.error);
-    else if (r.url) window.open(r.url, "_blank", "noopener");
-  });
+  const print = () => {
+    if (!active) return;
+    start(async () => {
+      setError("");
+      setPrintLink(null);
+      try {
+        const result = await printLabelAction(orderId);
+        if (!result.url) {
+          setError(result.error ?? "Não foi possível gerar o link de impressão.");
+          return;
+        }
+        setPrintLink({ labelId: active.id, url: result.url });
+      } catch {
+        setError("Não foi possível solicitar o link de impressão. Atualize a página e tente novamente.");
+      }
+    });
+  };
 
-  if (!senderReady) {
+  if (!senderReady && !active) {
     return (
       <section className="admin-card label-panel">
         <h2>Etiqueta de envio</h2>
@@ -100,7 +112,14 @@ export default function LabelPanel({ orderId, label, customerDocument, chosenSer
               </button>
             )}
             {["generated", "posted", "delivered"].includes(active.status) && (
-              <button className="btn btn-dark" type="button" disabled={busy} onClick={print}>Imprimir etiqueta (PDF)</button>
+              <>
+                <button className="btn btn-dark" type="button" disabled={busy} onClick={print}>
+                  {busy ? "Aguarde..." : "Gerar link de impressão"}
+                </button>
+                {printLink?.labelId === active.id && (
+                  <a className="btn btn-light" href={printLink.url} target="_blank" rel="noopener noreferrer">Abrir etiqueta (PDF)</a>
+                )}
+              </>
             )}
             <button className="btn btn-light" type="button" disabled={busy} onClick={() => run(() => refreshLabelAction(orderId))}>Atualizar status</button>
             {!["posted", "delivered"].includes(active.status) && (
