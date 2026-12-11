@@ -7,6 +7,7 @@ import { imagesForColor } from "@/lib/product-media";
 import { Icon } from "./Icons";
 import YoutubeVideo from "./YoutubeVideo";
 import { optimized } from "@/lib/image";
+import { usePhotoSwipe } from "./usePhotoSwipe";
 
 type Slide = { type: "image"; src: string } | { type: "youtube"; id: string };
 
@@ -31,6 +32,9 @@ export default function MediaCarousel({ product, color, className = "", playVide
   const slides = slidesFor(product, color);
   const [index, setIndex] = useState(0);
   const multi = slides.length > 1;
+  const swipe = usePhotoSwipe(slides.length, direction => {
+    setIndex(i => (i + direction + slides.length) % slides.length);
+  });
 
   const go = (e: MouseEvent, i: number) => {
     e.preventDefault();
@@ -39,7 +43,7 @@ export default function MediaCarousel({ product, color, className = "", playVide
   };
 
   return (
-    <div className={`product-image-wrap ${className}`.trim()} data-count={slides.length}>
+    <div className={`product-image-wrap ${className}`.trim()} data-count={slides.length} {...swipe}>
       <div className="media-track" style={{ transform: `translateX(-${index * 100}%)` }}>
         {slides.map((s, i) => (
           <div className="media-slide" key={i}>

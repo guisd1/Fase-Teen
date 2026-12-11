@@ -7,6 +7,7 @@ import { imagesForColor } from "@/lib/product-media";
 import { Icon } from "./Icons";
 import YoutubeVideo from "./YoutubeVideo";
 import { optimized } from "@/lib/image";
+import { usePhotoSwipe } from "./usePhotoSwipe";
 
 type Slide = { type: "image"; src: string } | { type: "youtube"; id: string };
 
@@ -24,6 +25,10 @@ export default function ProductGallery({ product, color }: { product: Product; c
   const [index, setIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const current = slides[index];
+  const swipe = usePhotoSwipe(slides.length, direction => {
+    setZoomed(false);
+    setIndex(i => (i + direction + slides.length) % slides.length);
+  });
 
   return (
     <div className="gallery">
@@ -45,7 +50,7 @@ export default function ProductGallery({ product, color }: { product: Product; c
         </div>
       )}
 
-      <div className={`gallery-frame ${zoomed ? "is-zoomed" : ""}`}>
+      <div className={`gallery-frame ${zoomed ? "is-zoomed" : ""}`} {...swipe}>
         {!current && <div className="gallery-empty">Sem foto</div>}
         {current?.type === "youtube" && (
           <YoutubeVideo id={current.id} aspect={product.videoAspect} title={`Vídeo: ${product.name}`} />

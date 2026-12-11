@@ -8,6 +8,7 @@ import ProductCard from "./ProductCard";
 import { useShop } from "./ShopShell";
 import { Icon } from "./Icons";
 import { optimized } from "@/lib/image";
+import { usePhotoSwipe } from "./usePhotoSwipe";
 
 import { availableSizeStock } from "@/lib/stock-check";
 
@@ -16,13 +17,16 @@ type Sort = "featured" | "price-low" | "price-high" | "name";
 /** Fotos do destaque do topo: com mais de uma, troca a cada 5 segundos. */
 function HeroSlides({ images, alt, intervalSeconds }: { images: string[]; alt: string; intervalSeconds: number }) {
   const [index, setIndex] = useState(0);
+  const swipe = usePhotoSwipe(images.length, direction => {
+    setIndex(i => (i + direction + images.length) % images.length);
+  });
   useEffect(() => {
     if (images.length < 2) return;
-    const timer = setInterval(() => setIndex(i => (i + 1) % images.length), intervalSeconds * 1000);
-    return () => clearInterval(timer);
-  }, [images.length, intervalSeconds]);
+    const timer = setTimeout(() => setIndex((index + 1) % images.length), intervalSeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [index, images.length, intervalSeconds]);
   return (
-    <div className="hero-card hero-slides">
+    <div className="hero-card hero-slides" {...swipe}>
       {images.map((src, i) => <img key={src} {...optimized(src, "(max-width: 760px) min(82vw, 432px), 432px")} alt={i === index ? alt : ""} className={i === index ? "active" : ""} />)}
       {images.length > 1 && (
         <div className="hero-slides-dots">
