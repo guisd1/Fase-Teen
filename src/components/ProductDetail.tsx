@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Product } from "@/db/products";
 import type { ReviewSummary } from "@/db/reviews";
@@ -47,6 +47,15 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
       <p>{product.description}</p>
     </>
   );
+
+  useLayoutEffect(() => {
+    if (!window.matchMedia("(max-width: 760px), (pointer: coarse)").matches) return;
+    const { hash } = window.location;
+    if (hash && hash !== "#top") return;
+    // O scroll do catálogo pode persistir durante a transição para o produto.
+    const frame = window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [product.id]);
 
   useEffect(() => {
     track("view", product.id);
