@@ -96,6 +96,7 @@ export interface StoreConfig {
     /** Número de parcelas exibido no card do produto ("ou 3x de ..."). */
     installments: number;
     asaasCardMinimumPerInstallment?: boolean;
+    asaasPixInline?: boolean;
     /** Limite máximo enviado ao Checkout Pro; acima de installments há juros para o cliente. */
     maxInstallments?: number;
     /** Prazo de postagem mostrado na página do produto. */

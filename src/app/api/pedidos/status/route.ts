@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { applyPayment, getOrderByToken } from "@/db/orders";
+import { approvedAsaasPix, getAsaasPix } from "@/lib/asaas";
 import type { OrderRow } from "@/db/schema";
 import { findPayments, getPayment, mercadoPagoConfigured } from "@/lib/mercado-pago";
 
@@ -12,7 +13,15 @@ const reply = (status: number, body: unknown) => Response.json(body, { status, h
  * (que às vezes demora). Pix: pelo id do pagamento; cartão: pela busca por pedido.
  */
 async function refresh(order: OrderRow) {
-  if (order.paymentData?.provider === "asaas" || order.paidAt || order.paymentMethod === "whatsapp" || !mercadoPagoConfigured()) return false;
+  if (order.paidAt || order.paymentMethod === "whatsapp") return false;
+  if (order.paymentData?.provider === "asaas") {
+    if (!order.paymentData.asaasPix || !order.paymentId) return false;
+    const payment = await getAsaasPix(order.paymentId);
+    return approvedAsaasPix(payment, order.total)
+      ? applyPayment(order, { id: order.paymentId, status: "approved", amount: payment.value })
+      : false;
+  }
+  if (!mercadoPagoConfigured()) return false;
   if (order.paymentMethod === "pix" && order.paymentId) return applyPayment(order, await getPayment(order.paymentId));
   const payments = await findPayments(order.code);
   const best = payments.find(p => p.status === "approved") ?? payments[0];

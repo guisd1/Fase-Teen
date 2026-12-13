@@ -51,7 +51,7 @@ interface Registered {
 
 const orderBody = (cart: Cart, data: FormData, paymentMethod: PaymentChoice) => JSON.stringify({
   paymentMethod,
-  customer: { name: data.name, phone: data.phone, email: data.email, document: cart.deliveryMode === "delivery" ? cleanCpf(data.cpf) : undefined },
+  customer: { name: data.name, phone: data.phone, email: data.email, document: cleanCpf(data.cpf) || undefined },
   items: cart.items.map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty, preorder: isPreorder(x.product, x.size) })),
   giftProductId: cart.gift?.productId ?? null,
   deliveryMode: cart.deliveryMode,
@@ -176,6 +176,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const pixSaving = Math.round((cart.total - cart.pixTotal) * 100) / 100;
   const [registered, setRegistered] = useState<{ key: string; order: Registered | null; url: string } | null>(null);
   const delivery = cart.deliveryMode === "delivery";
+  const requiresCpf = delivery || (store.commerce.asaasPixInline && method === "pix");
   // Mudar qualquer dado depois de registrar pede um novo registro (e uma nova mensagem).
   const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code, cart.gift?.productId, cart.hasPreorder]);
   const ready = registered?.key === orderKey ? registered : null;
@@ -224,8 +225,8 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
       setNote("Preencha nome, WhatsApp e e-mail.");
       return;
     }
-    if (cart.deliveryMode === "delivery" && !isValidCpf(form.cpf)) {
-      setNote("Confira o CPF: ele é necessário para a etiqueta de envio.");
+    if (requiresCpf && !isValidCpf(form.cpf)) {
+      setNote(delivery ? "Confira o CPF: ele é necessário para a etiqueta de envio." : "Informe um CPF válido para gerar o Pix.");
       return;
     }
     if (sending) return;
@@ -332,8 +333,8 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
             <input name="email" type="email" required autoComplete="email" placeholder="seuemail@email.com" value={form.email} onChange={set("email")} />
           </label>
 
-          {delivery && (
-            <label>CPF <small className="field-hint">para a etiqueta de envio</small>
+          {requiresCpf && (
+            <label>CPF <small className="field-hint">{delivery ? "para a etiqueta de envio" : "para gerar o Pix"}</small>
               <input
                 name="cpf" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00"
                 value={formatCpf(form.cpf)}

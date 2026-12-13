@@ -15,7 +15,7 @@ export const revalidate = 60;
 export default async function ShopLayout({ children }: { children: ReactNode }) {
   const base = getStore();
   const provider = getPaymentProvider();
-  const store = provider === "asaas" ? { ...base, commerce: { ...base.commerce, installments: ASAAS_INSTALLMENTS, asaasCardMinimumPerInstallment: true } } : base;
+  const store = provider === "asaas" ? { ...base, commerce: { ...base.commerce, installments: ASAAS_INSTALLMENTS, asaasCardMinimumPerInstallment: true, asaasPixInline: true } } : base;
   const [products, promotions] = await Promise.all([getProducts(), getPromotions()]);
   return (
     <>

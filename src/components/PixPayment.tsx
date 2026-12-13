@@ -48,7 +48,12 @@ function useCountdown(until?: string) {
     return () => clearInterval(timer);
   }, []);
   if (!until) return null;
-  const left = Math.max(0, new Date(until).getTime() - now);
+  const expiresAt = new Date(until);
+  const left = Math.max(0, expiresAt.getTime() - now);
+  if (left >= 24 * 60 * 60 * 1000) {
+    const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }).format(expiresAt);
+    return { expired: false, text: date };
+  }
   return { expired: left === 0, text: `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}` };
 }
 

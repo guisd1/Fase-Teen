@@ -125,6 +125,7 @@ export interface OrderPaymentData {
   /** Cartão: link do checkout do Mercado Pago. */
   checkoutUrl?: string;
   provider?: "asaas";
+  asaasPix?: boolean;
 }
 
 export interface OrderShipping {

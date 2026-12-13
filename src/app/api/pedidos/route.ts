@@ -9,7 +9,7 @@ import { couponDiscount, isFirstVisitCode, normalizeCode } from "@/lib/coupon";
 import { checkFirstVisitCoupon, reserveFirstVisitCoupon } from "@/db/first-visit";
 import { QuoteError, quoteShipping } from "@/lib/shipping-quote";
 import { createCardCheckout, createPixPayment, saveLastError } from "@/lib/mercado-pago";
-import { createAsaasCheckout } from "@/lib/asaas";
+import { createAsaasCheckout, createAsaasPix, deleteAsaasPix } from "@/lib/asaas";
 import { getPaymentProvider } from "@/lib/payment-provider";
 import { getStore } from "@/stores";
 import { cleanSource } from "@/lib/traffic-source";
@@ -151,7 +151,9 @@ export async function POST(request: Request) {
   const paymentDiscount = round(subtotal - productsTotal);
 
   // Cupom: conferido de novo aqui (pode ter expirado desde que foi aplicado no carrinho).
-  const customerDocument = pickup ? null : cleanCpf(body?.customer?.document);
+  const asaasPix = provider === "asaas" && paymentMethod === "pix";
+  const customerDocument = !pickup || asaasPix ? cleanCpf(body?.customer?.document) : null;
+  if (asaasPix && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para gerar o Pix." });
   if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
   const requestedCode = normalizeCode(body?.couponCode);
   const firstVisit = isFirstVisitCode(requestedCode, promos.firstVisitCouponCode);
@@ -227,6 +229,19 @@ export async function POST(request: Request) {
   const payer = { email: customerEmail!, name: customerName };
   const description = `Pedido nº ${order.code} - ${store.name}`;
   try {
+    if (asaasPix && customerDocument) {
+      const { id, ...pix } = await createAsaasPix({ code: order.code, total, payer: { ...payer, document: customerDocument } });
+      try {
+        await setOrderPayment(order.id, {
+          paymentId: id, paymentStatus: "aguardando", paymentData: { ...pix, provider: "asaas", asaasPix: true }
+        });
+      } catch (error) {
+        await deleteAsaasPix(id).catch(() => {});
+        throw error;
+      }
+      await pushNewOrder(order.id).catch(error => console.error("Falha ao notificar novo pedido:", error));
+      return reply(200, { ...result, pix });
+    }
     if (provider === "asaas") {
       const checkout = await createAsaasCheckout({
         method: paymentMethod, code: order.code, total, siteUrl: store.siteUrl, token: order.publicToken,

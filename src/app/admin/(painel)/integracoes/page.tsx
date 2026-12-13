@@ -162,9 +162,9 @@ export default async function IntegrationsPage({ searchParams }: {
               {!asaasSelected() ? "Desativado" : !asaasConfigured() ? "Configuração incompleta" : asaasSandbox() ? "Modo de teste" : "Selecionado para novas compras"}
             </span>
           </div>
-          <p>Pix e cartão em até {ASAAS_INSTALLMENTS}x sem acréscimo na página de pagamento do Asaas.</p>
+          <p>Pix com QR Code na loja e cartão em até {ASAAS_INSTALLMENTS}x sem acréscimo na página do Asaas.</p>
           <p>Na Vercel, configure <code>ASAAS_API_KEY</code>, <code>ASAAS_WEBHOOK_TOKEN</code> e <code>PAYMENT_PROVIDER=asaas</code>. Use <code>ASAAS_SANDBOX=true</code> no ambiente de teste.</p>
-          <p>No Asaas, use o mesmo token para o webhook em <code>{store.siteUrl}/api/asaas/webhook</code> e selecione <code>CHECKOUT_PAID</code>, <code>CHECKOUT_EXPIRED</code> e <code>CHECKOUT_CANCELED</code>.</p>
+          <p>No Asaas, use o mesmo token para o webhook em <code>{store.siteUrl}/api/asaas/webhook</code> e selecione <code>CHECKOUT_PAID</code>, <code>CHECKOUT_EXPIRED</code> e <code>CHECKOUT_CANCELED</code> para o checkout. Para confirmar Pix, marque também <code>PAYMENT_CONFIRMED</code> e <code>PAYMENT_RECEIVED</code>.</p>
         </section>
       )}
 

@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { applyPayment, closeAsaasCheckout, getOrderByAsaasCheckout } from "@/db/orders";
-import { validAsaasWebhook } from "@/lib/asaas";
+import { approvedAsaasPix, validAsaasWebhook } from "@/lib/asaas";
 import { getStore } from "@/stores";
 
 export async function POST(request: Request) {
@@ -10,6 +10,15 @@ export async function POST(request: Request) {
 
   const payload = await request.json().catch(() => null);
   const event = payload?.event;
+  if (event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED") {
+    const payment = payload?.payment;
+    if (typeof payment?.id !== "string" || !payment.id) return new Response(null, { status: 400 });
+    const order = await getOrderByAsaasCheckout(payment.id);
+    if (order?.paymentData?.asaasPix && !order.paidAt && approvedAsaasPix(payment, order.total)) {
+      if (await applyPayment(order, { id: payment.id, status: "approved", amount: payment.value })) revalidatePath("/", "layout");
+    }
+    return new Response(null, { status: 200 });
+  }
   if (event !== "CHECKOUT_PAID" && event !== "CHECKOUT_EXPIRED" && event !== "CHECKOUT_CANCELED") {
     return new Response(null, { status: 200 });
   }
@@ -17,7 +26,16 @@ export async function POST(request: Request) {
   if (typeof checkout?.id !== "string" || !checkout.id) return new Response(null, { status: 400 });
 
   const order = await getOrderByAsaasCheckout(checkout.id);
-  if (!order || order.paidAt) return new Response(null, { status: 200 });
+  if (!order || order.paidAt || order.paymentData?.asaasPix) return new Response(null, { status: 200 });
+  if (event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED") {
+    const payment = payload?.payment;
+    if (typeof payment?.id !== "string" || !payment.id) return new Response(null, { status: 400 });
+    const order = await getOrderByAsaasCheckout(payment.id);
+    if (order?.paymentData?.asaasPix && !order.paidAt && approvedAsaasPix(payment, order.total)) {
+      if (await applyPayment(order, { id: payment.id, status: "approved", amount: payment.value })) revalidatePath("/", "layout");
+    }
+    return new Response(null, { status: 200 });
+  }
   if (event !== "CHECKOUT_PAID") {
     await closeAsaasCheckout(order.id, event === "CHECKOUT_EXPIRED" ? "expired" : "cancelled");
     return new Response(null, { status: 200 });
