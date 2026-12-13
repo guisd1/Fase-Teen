@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 /*
   Notificação de pedido novo neste aparelho (Web Push): chega mesmo com o painel
@@ -23,7 +24,40 @@ const deviceName = () => {
   return `${os} • ${browser}`;
 };
 
-export default function OrderNotifier() {
+export default function OrderNotifier({ reconcilePayments }: { reconcilePayments: boolean }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!reconcilePayments) return;
+    let cursor: number | null = null;
+    let running = false;
+    const controller = new AbortController();
+    async function reconcile() {
+      if (running || document.visibilityState !== "visible") return;
+      running = true;
+      try {
+        const response = await fetch("/api/admin/conciliar-asaas", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cursor }), signal: controller.signal
+        });
+        if (!response.ok || controller.signal.aborted) return;
+        const result = await response.json();
+        cursor = result.next;
+        if (result.confirmed) router.refresh();
+      } catch {
+        // Nova tentativa no próximo ciclo.
+      } finally {
+        running = false;
+      }
+    }
+    void reconcile();
+    const timer = window.setInterval(reconcile, 60_000);
+    document.addEventListener("visibilitychange", reconcile);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", reconcile);
+    };
+  }, [reconcilePayments, router]);
   const [state, setState] = useState<State>("loading");
   const [error, setError] = useState("");
   const [tested, setTested] = useState(false);

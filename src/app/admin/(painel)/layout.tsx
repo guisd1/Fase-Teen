@@ -40,7 +40,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <Link href="/admin/avaliacoes">Avaliações {pendingReviews > 0 && <em className="admin-badge">{pendingReviews}</em>}</Link>
         </nav>
         <div className="admin-side-foot">
-          <OrderNotifier />
+          <OrderNotifier reconcilePayments={store.id === "fase-teen" && Boolean(process.env.ASAAS_API_KEY?.trim())} />
           <a href="/" target="_blank" rel="noopener">Ver loja ↗</a>
           <form action={logout}><button type="submit">Sair</button></form>
         </div>

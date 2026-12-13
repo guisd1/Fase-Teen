@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { applyPayment, getOrderByToken } from "@/db/orders";
-import { approvedAsaasPix, confirmedAsaasCardTotal, getAsaasPix } from "@/lib/asaas";
+import { reconcileAsaasOrder } from "@/lib/asaas-reconciliation";
 import type { OrderRow } from "@/db/schema";
 import { findPayments, getPayment, mercadoPagoConfigured } from "@/lib/mercado-pago";
 
@@ -14,18 +14,7 @@ const reply = (status: number, body: unknown) => Response.json(body, { status, h
  */
 async function refresh(order: OrderRow) {
   if (order.paidAt || order.paymentMethod === "whatsapp") return false;
-  if (order.paymentData?.provider === "asaas") {
-    if (!order.paymentId) return false;
-    if (order.paymentMethod === "card") {
-      const amount = await confirmedAsaasCardTotal(order.paymentId, order.total);
-      return amount !== null ? applyPayment(order, { id: order.paymentId, status: "approved", amount }) : false;
-    }
-    if (!order.paymentData.asaasPix) return false;
-    const payment = await getAsaasPix(order.paymentId);
-    return approvedAsaasPix(payment, order.total)
-      ? applyPayment(order, { id: order.paymentId, status: "approved", amount: payment.value })
-      : false;
-  }
+  if (order.paymentData?.provider === "asaas") return reconcileAsaasOrder(order);
   if (!mercadoPagoConfigured()) return false;
   if (order.paymentMethod === "pix" && order.paymentId) return applyPayment(order, await getPayment(order.paymentId));
   const payments = await findPayments(order.code);

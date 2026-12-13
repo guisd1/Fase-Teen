@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { notifySale } from "@/lib/order-email";
@@ -54,6 +54,17 @@ export async function adminListOrders(status?: OrderStatus): Promise<OrderRow[]>
   if (!hasDatabase()) return [];
   const query = getDb().select().from(orders);
   return (status ? query.where(eq(orders.status, status)) : query).orderBy(desc(orders.id));
+}
+
+export async function listPendingAsaasOrders(cursor: number | null) {
+  if (!hasDatabase()) return [];
+  return getDb().select().from(orders).where(and(
+    isNull(orders.paidAt),
+    isNotNull(orders.paymentId),
+    sql`${orders.paymentData}->>'provider' = 'asaas'`,
+    sql`(${orders.paymentMethod} = 'card' or ${orders.paymentData}->>'asaasPix' = 'true')`,
+    cursor === null ? undefined : lt(orders.id, cursor)
+  )).orderBy(desc(orders.id)).limit(9);
 }
 
 export async function adminGetOrder(id: number): Promise<OrderRow | null> {

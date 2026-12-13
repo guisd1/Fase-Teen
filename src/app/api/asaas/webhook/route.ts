@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { applyPayment, closeAsaasCheckout, getOrderByAsaasCheckout } from "@/db/orders";
 import { approvedAsaasPix, validAsaasWebhook } from "@/lib/asaas";
+import { reconcileAsaasOrder } from "@/lib/asaas-reconciliation";
 import { getStore } from "@/stores";
 
 export async function POST(request: Request) {
@@ -13,9 +14,15 @@ export async function POST(request: Request) {
   if (event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED") {
     const payment = payload?.payment;
     if (typeof payment?.id !== "string" || !payment.id) return new Response(null, { status: 400 });
-    const order = await getOrderByAsaasCheckout(payment.id);
-    if (order?.paymentData?.asaasPix && !order.paidAt && approvedAsaasPix(payment, order.total)) {
-      if (await applyPayment(order, { id: payment.id, status: "approved", amount: payment.value })) revalidatePath("/", "layout");
+    if (payment.billingType === "PIX") {
+      const order = await getOrderByAsaasCheckout(payment.id);
+      if (order?.paymentData?.asaasPix && !order.paidAt && approvedAsaasPix(payment, order.total)) {
+        if (await applyPayment(order, { id: payment.id, status: "approved", amount: payment.value })) revalidatePath("/", "layout");
+      }
+    }
+    if (payment.billingType === "CREDIT_CARD" && typeof payment.checkoutSession === "string") {
+      const order = await getOrderByAsaasCheckout(payment.checkoutSession);
+      if (order?.paymentMethod === "card" && await reconcileAsaasOrder(order)) revalidatePath("/", "layout");
     }
     return new Response(null, { status: 200 });
   }
@@ -27,15 +34,6 @@ export async function POST(request: Request) {
 
   const order = await getOrderByAsaasCheckout(checkout.id);
   if (!order || order.paidAt || order.paymentData?.asaasPix) return new Response(null, { status: 200 });
-  if (event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED") {
-    const payment = payload?.payment;
-    if (typeof payment?.id !== "string" || !payment.id) return new Response(null, { status: 400 });
-    const order = await getOrderByAsaasCheckout(payment.id);
-    if (order?.paymentData?.asaasPix && !order.paidAt && approvedAsaasPix(payment, order.total)) {
-      if (await applyPayment(order, { id: payment.id, status: "approved", amount: payment.value })) revalidatePath("/", "layout");
-    }
-    return new Response(null, { status: 200 });
-  }
   if (event !== "CHECKOUT_PAID") {
     await closeAsaasCheckout(order.id, event === "CHECKOUT_EXPIRED" ? "expired" : "cancelled");
     return new Response(null, { status: 200 });
@@ -44,12 +42,15 @@ export async function POST(request: Request) {
   const items = checkout.items;
   const line = Array.isArray(items) && items.length === 1 ? items[0] : null;
   const amount = line?.value;
-  if (line?.quantity !== 1 || typeof amount !== "number" || !Number.isFinite(amount) ||
-      Math.round(amount * 100) !== Math.round(order.total * 100)) {
-    console.error("Valor divergente no checkout Asaas do pedido", order.code);
+  const matches = line?.quantity === 1 && typeof amount === "number" && Number.isFinite(amount) &&
+    Math.round(amount * 100) === Math.round(order.total * 100);
+  const confirmed = matches
+    ? await applyPayment(order, { id: checkout.id, status: "approved", amount })
+    : await reconcileAsaasOrder(order);
+  if (confirmed) revalidatePath("/", "layout");
+  else if (!matches) {
+    console.error("Não foi possível conciliar o total do checkout Asaas do pedido", order.code);
     return new Response(null, { status: 422 });
   }
-
-  if (await applyPayment(order, { id: checkout.id, status: "approved", amount })) revalidatePath("/", "layout");
   return new Response(null, { status: 200 });
 }
