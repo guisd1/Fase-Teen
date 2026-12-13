@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { OrderAddress } from "@/db/schema";
 
-export const ASAAS_INSTALLMENTS = 5;
+export const ASAAS_INSTALLMENTS = 6;
 const CHECKOUT_MINUTES = 30;
 
 export function asaasSandbox() {

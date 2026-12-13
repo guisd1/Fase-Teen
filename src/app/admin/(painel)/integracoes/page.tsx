@@ -1,7 +1,7 @@
 import { getStore } from "@/stores";
 import { blobMode } from "@/lib/blob";
 import { melhorEnvioStatus } from "@/lib/melhor-envio";
-import { asaasConfigured, asaasSandbox } from "@/lib/asaas";
+import { ASAAS_INSTALLMENTS, asaasConfigured, asaasSandbox } from "@/lib/asaas";
 import { asaasSelected, getPaymentProvider } from "@/lib/payment-provider";
 import { checkCredentials, getLastError, mercadoPagoConfigured, mercadoPagoTestMode, webhookUrl } from "@/lib/mercado-pago";
 import { getYoutubeRedirectUri, youtubeClientIdLooksValid, youtubeConfigured, youtubeConnected } from "@/lib/youtube";
@@ -162,7 +162,7 @@ export default async function IntegrationsPage({ searchParams }: {
               {!asaasSelected() ? "Desativado" : !asaasConfigured() ? "Configuração incompleta" : asaasSandbox() ? "Modo de teste" : "Selecionado para novas compras"}
             </span>
           </div>
-          <p>Pix e cartão em até 5x sem acréscimo na página de pagamento do Asaas.</p>
+          <p>Pix e cartão em até {ASAAS_INSTALLMENTS}x sem acréscimo na página de pagamento do Asaas.</p>
           <p>Na Vercel, configure <code>ASAAS_API_KEY</code>, <code>ASAAS_WEBHOOK_TOKEN</code> e <code>PAYMENT_PROVIDER=asaas</code>. Use <code>ASAAS_SANDBOX=true</code> no ambiente de teste.</p>
           <p>No Asaas, use o mesmo token para o webhook em <code>{store.siteUrl}/api/asaas/webhook</code> e selecione <code>CHECKOUT_PAID</code>, <code>CHECKOUT_EXPIRED</code> e <code>CHECKOUT_CANCELED</code>.</p>
         </section>
