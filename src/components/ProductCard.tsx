@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { Product } from "@/db/products";
+import { asaasCardInstallments } from "@/lib/asaas-installments";
+import { useShop } from "./ShopShell";
 import { money } from "@/lib/format";
 import MediaCarousel from "./MediaCarousel";
 import { track } from "@/lib/track";
@@ -31,7 +33,11 @@ export function PixPrice({ product }: { product: Product }) {
   return <div className="pix-price">ou <strong>{money(product.pixPrice)}</strong> no Pix</div>;
 }
 
-export default function ProductCard({ product, installments }: { product: Product; installments: number }) {
+export default function ProductCard({ product }: { product: Product }) {
+  const { store } = useShop();
+  const installments = store.commerce.asaasCardMinimumPerInstallment
+    ? asaasCardInstallments(product.price)
+    : store.commerce.installments;
   const href = `/produto/${product.slug}#top`;
   const out = soldOut(product);
   const badge = out ? "ESGOTADO" : product.promo ? `-${Math.round(product.promo.percent)}%` : product.badge;

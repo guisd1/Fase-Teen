@@ -7,6 +7,7 @@ import type { ReviewSummary } from "@/db/reviews";
 import { Stars } from "./ProductReviews";
 import { money } from "@/lib/format";
 import ProductGallery from "./ProductGallery";
+import { asaasCardInstallments } from "@/lib/asaas-installments";
 import { PriceRow, soldOut } from "./ProductCard";
 import { useShop } from "./ShopShell";
 import { Icon } from "./Icons";
@@ -68,7 +69,9 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
   // Estoque baixo do tamanho escolhido (painel → Promoções); null = não mostra.
   const sizeStock = variantStock(product, size, color);
   const lowStock = !preorder && promotions.lowStockLimit !== null && sizeStock > 0 && sizeStock <= promotions.lowStockLimit ? sizeStock : null;
-  const installments = store.commerce.installments;
+  const installments = store.commerce.asaasCardMinimumPerInstallment
+    ? asaasCardInstallments(product.price)
+    : store.commerce.installments;
   const returnDays = store.commerce.returnDays ?? 0;
 
   // Botão do WhatsApp com a peça (e o tamanho escolhido) já na mensagem.
