@@ -110,7 +110,7 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
 
 type AsaasPixPayer = { name: string; email: string; document: string };
 
-async function pixRequest(path: string, method = "GET", body?: object) {
+async function asaasPaymentRequest(path: string, method = "GET", body?: object) {
   const base = asaasSandbox() ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
   const response = await fetch(base + "/v3" + path, {
     method, cache: "no-store", signal: AbortSignal.timeout(8_000),
@@ -125,13 +125,13 @@ async function pixRequest(path: string, method = "GET", body?: object) {
     const error = await response.json().catch(() => null);
     const code = error?.errors?.[0]?.code;
     const detail = typeof code === "string" && /^[a-zA-Z_0-9]{1,60}$/.test(code) ? `, código ${code}` : "";
-    throw new Error(`Asaas Pix recusou ${method} (HTTP ${response.status}${detail}).`);
+    throw new Error(`Asaas recusou ${method} (HTTP ${response.status}${detail}).`);
   }
   return response.json();
 }
 
 export function deleteAsaasPix(paymentId: string) {
-  return pixRequest(`/payments/${encodeURIComponent(paymentId)}`, "DELETE");
+  return asaasPaymentRequest(`/payments/${encodeURIComponent(paymentId)}`, "DELETE");
 }
 
 export async function createAsaasPix({ code, total, payer }: {
@@ -139,19 +139,19 @@ export async function createAsaasPix({ code, total, payer }: {
   total: number;
   payer: AsaasPixPayer;
 }) {
-  const customers = await pixRequest(`/customers?cpfCnpj=${encodeURIComponent(payer.document)}&limit=1`);
-  const customer = customers.data?.[0] ?? await pixRequest("/customers", "POST", {
+  const customers = await asaasPaymentRequest(`/customers?cpfCnpj=${encodeURIComponent(payer.document)}&limit=1`);
+  const customer = customers.data?.[0] ?? await asaasPaymentRequest("/customers", "POST", {
     name: payer.name, email: payer.email, cpfCnpj: payer.document, notificationDisabled: true
   });
   if (typeof customer.id !== "string" || !customer.id) throw new Error("Asaas Pix não retornou o cliente.");
   const dueDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  const payment = await pixRequest("/lean/payments", "POST", {
+  const payment = await asaasPaymentRequest("/lean/payments", "POST", {
     customer: customer.id, billingType: "PIX", value: total, dueDate, externalReference: code,
     description: `Pedido ${code} - Fase Teen`
   });
   if (typeof payment.id !== "string" || !payment.id) throw new Error("Asaas Pix não retornou a cobrança.");
   try {
-    const qr = await pixRequest(`/payments/${encodeURIComponent(payment.id)}/pixQrCode`);
+    const qr = await asaasPaymentRequest(`/payments/${encodeURIComponent(payment.id)}/pixQrCode`);
     if (typeof qr.encodedImage !== "string" || !qr.encodedImage || typeof qr.payload !== "string" || !qr.payload) {
       throw new Error("Asaas Pix não retornou o QR Code.");
     }
@@ -176,6 +176,19 @@ export function approvedAsaasPix(payment: { billingType?: string; status?: strin
     Math.round(payment.value * 100) === Math.round(total * 100);
 }
 
+export async function confirmedAsaasCardTotal(checkoutId: string, orderTotal: number) {
+  const result = await asaasPaymentRequest(`/payments?checkoutSession=${encodeURIComponent(checkoutId)}&limit=25`);
+  if (result.hasMore || !Array.isArray(result.data) || !result.data.length) return null;
+  let cents = 0;
+  for (const payment of result.data) {
+    if (payment?.billingType !== "CREDIT_CARD" ||
+        (payment.status !== "CONFIRMED" && payment.status !== "RECEIVED") ||
+        typeof payment.value !== "number" || !Number.isFinite(payment.value) || payment.value <= 0) return null;
+    cents += Math.round(payment.value * 100);
+  }
+  return cents === Math.round(orderTotal * 100) ? cents / 100 : null;
+}
+
 export function getAsaasPix(paymentId: string) {
-  return pixRequest(`/payments/${encodeURIComponent(paymentId)}`);
+  return asaasPaymentRequest(`/payments/${encodeURIComponent(paymentId)}`);
 }
