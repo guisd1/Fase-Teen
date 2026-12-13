@@ -67,7 +67,7 @@ export default function ProductForm({ id, initial, categories, youtubeConnected,
   youtubeConnected: boolean;
   /** Como o Vercel Blob está conectado (null = ainda não conectado). */
   blobMode: BlobMode;
-  /** Taxas do Mercado Pago que entram no preço do site (zero sem Mercado Pago). */
+  /** Taxas configuradas para o preço do site. */
   fees: PaymentFees;
 }) {
   const router = useRouter();
@@ -268,7 +268,7 @@ export default function ProductForm({ id, initial, categories, youtubeConnected,
             {(fees.cardPercent > 0 || fees.pixPercent > 0) ? (
               <span>
                 No site: <strong>{money(cardPrice(netPrice, fees))}</strong> no cartão e <strong>{money(pixPrice(netPrice, fees))}</strong> no Pix
-                <small> (taxas do Mercado Pago de {String(fees.cardPercent).replace(".", ",")}% e {String(fees.pixPercent).replace(".", ",")}%, ajustáveis em Integrações)</small>
+                <small> (taxas configuradas de {String(fees.cardPercent).replace(".", ",")}% e {String(fees.pixPercent).replace(".", ",")}%, ajustáveis em Integrações)</small>
               </span>
             ) : (
               <span>No site: <strong>{money(netPrice)}</strong></span>

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, hasDatabase } from "./client";
 import { settings } from "./schema";
 import { DEFAULT_FEES, NO_FEES, type PaymentFees } from "@/lib/pricing";
-import { mercadoPagoConfigured } from "@/lib/mercado-pago";
+import { getPaymentProvider } from "@/lib/payment-provider";
 import { EMPTY_HOME_IMAGES, type HomeImages } from "@/lib/home-images";
 import { FIRST_VISIT_CODE, normalizeCode } from "@/lib/coupon";
 import { DEFAULT_PROMOTIONS, type Promotions } from "@/lib/promotions";
@@ -25,7 +25,7 @@ export const getSavedFees = cache(async (): Promise<PaymentFees> => {
 
 /** Taxas que valem para os preços do site: só com o Mercado Pago ativo. */
 export async function getPaymentFees(): Promise<PaymentFees> {
-  return mercadoPagoConfigured() ? getSavedFees() : NO_FEES;
+  return getPaymentProvider() ? getSavedFees() : NO_FEES;
 }
 
 export async function savePaymentFees(fees: PaymentFees) {

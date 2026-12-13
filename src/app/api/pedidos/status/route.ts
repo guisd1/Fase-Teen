@@ -12,7 +12,7 @@ const reply = (status: number, body: unknown) => Response.json(body, { status, h
  * (que às vezes demora). Pix: pelo id do pagamento; cartão: pela busca por pedido.
  */
 async function refresh(order: OrderRow) {
-  if (order.paidAt || order.paymentMethod === "whatsapp" || !mercadoPagoConfigured()) return false;
+  if (order.paymentData?.provider === "asaas" || order.paidAt || order.paymentMethod === "whatsapp" || !mercadoPagoConfigured()) return false;
   if (order.paymentMethod === "pix" && order.paymentId) return applyPayment(order, await getPayment(order.paymentId));
   const payments = await findPayments(order.code);
   const best = payments.find(p => p.status === "approved") ?? payments[0];

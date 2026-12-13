@@ -65,7 +65,7 @@ const orderBody = (cart: Cart, data: FormData, paymentMethod: PaymentChoice) => 
 
 type PaymentChoice = "pix" | "card" | "whatsapp";
 
-/** Pedido pago online, já criado no Mercado Pago. */
+/** Pedido criado para pagamento online. */
 interface OnlineOrder {
   code: string;
   token: string;
@@ -138,7 +138,7 @@ function orderMessage(store: StoreConfig, cart: Cart, data: FormData, order: Reg
 export default function CheckoutModal({ store, cart, onlinePayments, onClose, onBackToCart }: {
   store: StoreConfig;
   cart: Cart;
-  /** Mercado Pago configurado: oferece Pix e cartão. */
+  /** Pagamento online configurado. */
   onlinePayments: boolean;
   onClose: () => void;
   onBackToCart: () => void;
@@ -230,7 +230,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
 
     if (method !== "whatsapp") {
       setSending(true);
-      setNote(method === "pix" ? "Gerando o Pix..." : "Abrindo o pagamento seguro do Mercado Pago...");
+      setNote(method === "pix" ? "Gerando o Pix..." : "Abrindo o pagamento seguro...");
       const result = await startOnlinePayment(cart, form, method);
       if ("error" in result) {
         setSending(false);
@@ -242,7 +242,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
         return;
       }
       if (result.checkoutUrl) {
-        // Mesma aba (não é pop-up): o cliente paga no Mercado Pago e volta para /pedido/<token>.
+        // O pagamento abre na mesma aba e retorna para o acompanhamento do pedido.
         window.location.href = result.checkoutUrl;
         return;
       }

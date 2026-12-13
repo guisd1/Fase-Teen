@@ -22,6 +22,8 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         status: order.status,
         paymentMethod: order.paymentMethod,
         paid: Boolean(order.paidAt),
+        paymentStatus: order.paymentStatus,
+        asaas: order.paymentData?.provider === "asaas",
         items: order.items.map(i => ({ name: i.name, reference: i.reference ?? null, size: i.size, color: i.color, qty: i.qty, price: i.price, giftOriginalPrice: i.giftOriginalPrice, preorder: i.preorder })),
         subtotal: order.subtotal,
         discount: order.discount,
@@ -30,8 +32,8 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         total: order.total,
         pickup: order.deliveryMode === "pickup",
         trackingCode: order.trackingCode,
-        pix: order.paymentMethod === "pix" ? order.paymentData ?? null : null,
-        checkoutUrl: order.paymentMethod === "card" ? order.paymentData?.checkoutUrl ?? null : null
+        pix: order.paymentMethod === "pix" && order.paymentData?.provider !== "asaas" ? order.paymentData ?? null : null,
+        checkoutUrl: order.paymentMethod === "card" || order.paymentData?.provider === "asaas" ? order.paymentData?.checkoutUrl ?? null : null
       }}
     />
   );

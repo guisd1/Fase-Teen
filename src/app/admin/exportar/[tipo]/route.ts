@@ -4,7 +4,7 @@ import { adminCustomers } from "@/db/insights";
 import { adminWaitlistExport } from "@/db/recovery";
 import { adminTitleSheet } from "@/db/products";
 import { STATUS_LABELS, isOrderStatus } from "@/lib/order-status";
-import { METHOD_LABELS } from "@/lib/payment-labels";
+import { paymentMethodLabel } from "@/lib/payment-labels";
 import { SOURCE_LABELS } from "@/lib/traffic-source";
 import { withRef } from "@/lib/format";
 
@@ -47,7 +47,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ tipo: stri
         o.customerName, o.customerPhone, o.customerEmail,
         o.items.map(i => `${i.qty}x ${withRef(i.name, i.reference)}${i.size ? ` (${i.size})` : ""}${i.color ? ` ${i.color}` : ""}`).join(" | "),
         num(o.subtotal), num(o.discount), o.couponCode, num(o.paymentDiscount), num(o.freight), num(o.total),
-        METHOD_LABELS[o.paymentMethod] ?? o.paymentMethod, o.paidAt ? dateTime(o.paidAt) : "",
+        paymentMethodLabel(o), o.paidAt ? dateTime(o.paidAt) : "",
         o.deliveryMode === "pickup" ? "Retirada" : [o.shipping?.company, o.shipping?.service].filter(Boolean).join(" "),
         o.address?.city ?? "", o.address?.state ?? "", o.trackingCode, o.source ? SOURCE_LABELS[o.source] ?? o.source : "", o.campaign
       ])

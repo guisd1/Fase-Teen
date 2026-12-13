@@ -8,7 +8,9 @@ import { checkCoupon, redeemCoupon, releaseCoupon } from "@/db/coupons";
 import { couponDiscount, isFirstVisitCode, normalizeCode } from "@/lib/coupon";
 import { checkFirstVisitCoupon, reserveFirstVisitCoupon } from "@/db/first-visit";
 import { QuoteError, quoteShipping } from "@/lib/shipping-quote";
-import { createCardCheckout, createPixPayment, mercadoPagoConfigured, saveLastError } from "@/lib/mercado-pago";
+import { createCardCheckout, createPixPayment, saveLastError } from "@/lib/mercado-pago";
+import { createAsaasCheckout } from "@/lib/asaas";
+import { getPaymentProvider } from "@/lib/payment-provider";
 import { getStore } from "@/stores";
 import { cleanSource } from "@/lib/traffic-source";
 import { cleanCpf, isValidCpf } from "@/lib/cpf";
@@ -53,8 +55,10 @@ export async function POST(request: Request) {
   const store = getStore();
   const body = await request.json().catch(() => null);
   const requested = body?.paymentMethod;
-  const paymentMethod: PaymentMethod = (requested === "pix" || requested === "card") && mercadoPagoConfigured() ? requested : "whatsapp";
+  const provider = getPaymentProvider();
+  const paymentMethod: PaymentMethod = requested === "pix" || requested === "card" ? requested : "whatsapp";
   const online = paymentMethod !== "whatsapp";
+  if (online && !provider) return reply(503, { error: "Pagamento online indisponível. Você pode finalizar pelo WhatsApp." });
 
   const customerName = str(body?.customer?.name, 120);
   const customerPhone = str(body?.customer?.phone, 40);
@@ -196,6 +200,7 @@ export async function POST(request: Request) {
       deliveryMode: pickup ? "pickup" : "delivery",
       address, shipping, items,
       subtotal, freight, discount, couponCode, paymentMethod, paymentDiscount, total,
+      ...(online && provider === "asaas" ? { paymentData: { provider: "asaas" as const } } : {}),
       notes: str(body?.notes, 1000) || null,
       source: origin?.source ?? null,
       campaign: origin?.campaign || null
@@ -218,10 +223,20 @@ export async function POST(request: Request) {
     return reply(200, result);
   }
 
-  // Cria a cobrança no Mercado Pago. Se falhar, o pedido é desfeito.
+  // Cria a sessão de pagamento. Se falhar, o pedido é desfeito.
   const payer = { email: customerEmail!, name: customerName };
   const description = `Pedido nº ${order.code} - ${store.name}`;
   try {
+    if (provider === "asaas") {
+      const checkout = await createAsaasCheckout({ method: paymentMethod, code: order.code, total, siteUrl: store.siteUrl, token: order.publicToken });
+      await setOrderPayment(order.id, {
+        paymentId: checkout.id,
+        paymentStatus: "aguardando",
+        paymentData: { provider: "asaas", checkoutUrl: checkout.url }
+      });
+      await pushNewOrder(order.id).catch(error => console.error("Falha ao notificar novo pedido:", error));
+      return reply(200, { ...result, checkoutUrl: checkout.url });
+    }
     if (paymentMethod === "pix") {
       const pix = await createPixPayment({ code: order.code, total, payer, description });
       const paymentData = { pixCode: pix.pixCode, pixQrBase64: pix.pixQrBase64, pixExpiresAt: pix.pixExpiresAt };
@@ -234,9 +249,9 @@ export async function POST(request: Request) {
     await pushNewOrder(order.id);
     return reply(200, { ...result, checkoutUrl: card.checkoutUrl });
   } catch (error) {
-    console.error("Falha ao criar pagamento no Mercado Pago:", error);
+    console.error("Falha ao criar pagamento em", provider, error);
     const reason = error instanceof Error ? error.message : String(error);
-    await saveLastError(`${paymentMethod === "pix" ? "Pix" : "Cartão"}: ${reason}`);
+    if (provider === "mercado-pago") await saveLastError(`${paymentMethod === "pix" ? "Pix" : "Cartão"}: ${reason}`);
     const discarded = await discardOrder(order.id).then(() => true, () => false);
     if (discarded && releaseFirstVisit) await releaseFirstVisit().catch(() => {});
     if (!firstVisit && couponCode) await releaseCoupon(couponCode).catch(() => {});

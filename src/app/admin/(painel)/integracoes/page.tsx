@@ -1,6 +1,8 @@
 import { getStore } from "@/stores";
 import { blobMode } from "@/lib/blob";
 import { melhorEnvioStatus } from "@/lib/melhor-envio";
+import { asaasConfigured, asaasSandbox } from "@/lib/asaas";
+import { asaasSelected, getPaymentProvider } from "@/lib/payment-provider";
 import { checkCredentials, getLastError, mercadoPagoConfigured, mercadoPagoTestMode, webhookUrl } from "@/lib/mercado-pago";
 import { getYoutubeRedirectUri, youtubeClientIdLooksValid, youtubeConfigured, youtubeConnected } from "@/lib/youtube";
 import { disconnectYoutubeAction, saveLabelSenderAction, saveOrderEmailAction, savePaymentFeesAction } from "../../actions";
@@ -152,21 +154,35 @@ export default async function IntegrationsPage({ searchParams }: {
         {!blobReady && <p className="admin-alert">Na Vercel: Storage → Create → Blob, e conecte ao projeto da loja.</p>}
       </section>
 
+      {store.id === "fase-teen" && (
+        <section className="admin-card" id="asaas">
+          <div className="admin-integration-head">
+            <h2>Asaas</h2>
+            <span className={`admin-status ${getPaymentProvider() === "asaas" ? "ok" : ""}`}>
+              {!asaasSelected() ? "Desativado" : !asaasConfigured() ? "Configuração incompleta" : asaasSandbox() ? "Modo de teste" : "Selecionado para novas compras"}
+            </span>
+          </div>
+          <p>Pix e cartão em até 5x sem acréscimo na página de pagamento do Asaas.</p>
+          <p>Na Vercel, configure <code>ASAAS_API_KEY</code>, <code>ASAAS_WEBHOOK_TOKEN</code> e <code>PAYMENT_PROVIDER=asaas</code>. Use <code>ASAAS_SANDBOX=true</code> no ambiente de teste.</p>
+          <p>No Asaas, use o mesmo token para o webhook em <code>{store.siteUrl}/api/asaas/webhook</code> e selecione <code>CHECKOUT_PAID</code>, <code>CHECKOUT_EXPIRED</code> e <code>CHECKOUT_CANCELED</code>.</p>
+        </section>
+      )}
+
       <section className="admin-card" id="mercado-pago">
         <div className="admin-integration-head">
           <h2>Mercado Pago</h2>
           <span className={`admin-status ${mpReady && !mpTest ? "ok" : ""}`}>
-            {!mpReady ? "Não configurado" : mpTest ? "Modo de teste" : "Ativo"}
+            {!mpReady ? "Não configurado" : mpTest ? "Modo de teste" : asaasSelected() ? "Pedidos anteriores" : "Ativo"}
           </span>
         </div>
-        <p>
+        {asaasSelected() ? <p>Os pedidos iniciados pelo Mercado Pago continuam usando esta integração.</p> : <p>
           Pix com QR Code e cartão de crédito. O site anuncia até {store.commerce.installments}x sem acréscimo. Pedido pago vai sozinho para &quot;Em preparação&quot;.
-        </p>
+        </p>}
         {!mpReady ? (
           <div className="admin-alert">
             <strong>Configuração pendente.</strong> No Mercado Pago, abra <em>Suas integrações → Criar aplicação</em> e copie o{" "}
             <em>Access Token</em> em <em>Credenciais de produção</em> (ou o de teste, que começa com <code>TEST-</code>). Cadastre na Vercel como{" "}
-            <code>MERCADO_PAGO_ACCESS_TOKEN</code> e faça um Redeploy. Sem ele, o checkout continua só com o WhatsApp.
+            <code>MERCADO_PAGO_ACCESS_TOKEN</code> e faça um Redeploy. Esta configuração atende pedidos pelo Mercado Pago.
           </div>
         ) : (
           <>
@@ -188,11 +204,13 @@ export default async function IntegrationsPage({ searchParams }: {
             </p>
           </>
         )}
-        <h2 style={{ marginTop: 20 }}>Taxas repassadas no preço</h2>
+      </section>
+      <section className="admin-card" id="taxas-pagamento">
+        <h2>Taxas usadas no preço</h2>
         <p>
-          O preço cadastrado em cada produto é <strong>quanto você quer receber</strong>. O site soma a taxa do Mercado Pago:
+          O preço cadastrado em cada produto é <strong>quanto você quer receber</strong>. O site usa as taxas configuradas abaixo:
           o preço do cartão leva a taxa do cartão e o Pix sai mais barato, só com a taxa do Pix.
-          {!mpReady && " Enquanto o Mercado Pago não estiver ativo, os preços aparecem sem taxa."}
+          {!getPaymentProvider() && " Com o pagamento online desativado, os preços aparecem sem taxa."}
         </p>
         {query.taxas === "ok" && <p className="admin-ok">Taxas salvas. Os preços do site já foram atualizados.</p>}
         {query.taxas && query.taxas !== "ok" && <p className="admin-error">{query.taxas}</p>}
@@ -212,9 +230,7 @@ export default async function IntegrationsPage({ searchParams }: {
           <button className="btn btn-dark" type="submit">Salvar taxas</button>
         </form>
         <p className="admin-hint" style={{ marginTop: 12 }}>
-          Confira as suas em <em>Mercado Pago → Seu negócio → Custos</em>. A taxa do cartão muda com o prazo de recebimento que você escolher.
-          Os juros do parcelamento ficam com o cliente (ele vê na hora de pagar), a não ser que você ative parcelas sem juros na conta.
-          O número de parcelas mostrado no site fica em <code>src/stores/{store.id}.ts</code> (<code>installments</code>).
+          Confira as taxas na conta do serviço de pagamento. O parcelamento e o prazo de recebimento podem afetar os custos.
         </p>
       </section>
     </>

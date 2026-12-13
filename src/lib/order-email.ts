@@ -9,7 +9,7 @@ import type { OrderRow } from "@/db/schema";
 import { getOrderEmailSettings, saveOrderEmailError } from "@/db/settings";
 import { getStore } from "@/stores";
 import { money, withRef } from "./format";
-import { METHOD_LABELS } from "./payment-labels";
+import { paymentMethodLabel } from "./payment-labels";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
@@ -49,7 +49,7 @@ function orderHtml(order: OrderRow, headline: string) {
       <tr><td style="padding-top:6px"><strong>Total</strong></td><td style="padding-top:6px;text-align:right"><strong>${money(order.total)}</strong></td></tr>
     </table>
     <p style="font-size:14px;margin:16px 0 4px"><strong>Cliente:</strong> ${esc(order.customerName)} • ${esc(order.customerPhone)}${order.customerEmail ? ` • ${esc(order.customerEmail)}` : ""}</p>
-    <p style="font-size:14px;margin:4px 0"><strong>Pagamento:</strong> ${esc(METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod)}${order.paidAt ? " (pago)" : ""}</p>
+    <p style="font-size:14px;margin:4px 0"><strong>Pagamento:</strong> ${esc(paymentMethodLabel(order))}${order.paidAt ? " (pago)" : ""}</p>
     <p style="font-size:14px;margin:4px 0"><strong>Entrega:</strong> ${order.deliveryMode === "pickup" ? "Retirada na loja" : `${esc([s?.company, s?.service].filter(Boolean).join(" "))}${a ? ` — ${esc(a.city)}/${esc(a.state)}` : ""}`}</p>
     ${order.notes ? `<p style="font-size:14px;margin:4px 0"><strong>Observações:</strong> ${esc(order.notes)}</p>` : ""}
     <p style="margin:20px 0"><a href="${store.siteUrl}/admin/pedidos/${order.id}" style="background:#2e1b35;color:#fff;padding:12px 18px;border-radius:99px;text-decoration:none;font-weight:bold">Abrir pedido no painel</a></p>

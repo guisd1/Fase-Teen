@@ -4,7 +4,7 @@ import { adminCountPendingReviews } from "@/db/reviews";
 import { money } from "@/lib/format";
 import InfoTip from "@/components/admin/InfoTip";
 
-const PROFIT_HINT = "Estimativa: o total dos pedidos confirmados, menos a taxa do Mercado Pago, menos o frete pago à transportadora, menos o custo das peças cadastrado em cada produto. Pedidos combinados pelo WhatsApp entram sem taxa.";
+const PROFIT_HINT = "Estimativa: o total dos pedidos confirmados, menos a taxa de pagamento estimada, menos o frete pago à transportadora, menos o custo das peças cadastrado em cada produto. Pedidos combinados pelo WhatsApp entram sem taxa.";
 
 function Period({ title, data }: { title: string; data: PeriodSummary }) {
   return (

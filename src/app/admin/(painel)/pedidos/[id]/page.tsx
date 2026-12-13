@@ -5,7 +5,7 @@ import { getStore } from "@/stores";
 import { formatCep, money } from "@/lib/format";
 import { STATUS_LABELS } from "@/lib/order-status";
 import { customerWhatsapp, statusMessage, trackingUrl } from "@/lib/order-messages";
-import { METHOD_LABELS, paymentSummary } from "@/lib/payment-labels";
+import { paymentMethodLabel, paymentSummary } from "@/lib/payment-labels";
 import { SOURCE_LABELS } from "@/lib/traffic-source";
 import OrderStatusPanel from "@/components/admin/OrderStatusPanel";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -78,18 +78,20 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <section className="admin-card">
           <h2>Pagamento</h2>
           <p>
-            <strong>{METHOD_LABELS[order.paymentMethod]}</strong>{" "}
+            <strong>{paymentMethodLabel(order)}</strong>{" "}
             <span className={`admin-status ${payment.ok ? "ok" : ""}`}>{payment.label}</span>
           </p>
           {order.paidAt && <p>Pago em {order.paidAt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</p>}
           {order.paymentId && (
             <p className="admin-hint">
+              {order.paymentData?.provider === "asaas" ? <>Checkout no Asaas <code>{order.paymentId}</code></> : <>
               Id no Mercado Pago: <code>{order.paymentId}</code> —{" "}
               <a href={`https://www.mercadopago.com.br/activities?q=${order.paymentId}`} target="_blank" rel="noopener">ver no Mercado Pago ↗</a>
+              </>}
             </p>
           )}
           {order.paymentMethod !== "whatsapp" && !order.paidAt && (
-            <p className="admin-hint">Pedido pago online só entra em preparação sozinho quando o Mercado Pago aprova. Se o cliente não pagar, cancele.</p>
+            <p className="admin-hint">Pedido pago online só entra em preparação sozinho quando o serviço de pagamento aprova. Se o cliente não pagar, cancele.</p>
           )}
           <h2 style={{ marginTop: 18 }}>Cliente</h2>
           <p><strong>{order.customerName}</strong></p>

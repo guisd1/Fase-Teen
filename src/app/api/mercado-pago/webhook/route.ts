@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   try {
     const payment = await getPayment(id);
     const order = payment.externalReference ? await getOrderByCode(payment.externalReference) : null;
-    if (order && (await applyPayment(order, payment))) revalidatePath("/", "layout");
+    if (order && order.paymentData?.provider !== "asaas" && (await applyPayment(order, payment))) revalidatePath("/", "layout");
   } catch (error) {
     // 500 faz o Mercado Pago tentar de novo mais tarde.
     console.error("Falha ao processar notificação do Mercado Pago:", error);

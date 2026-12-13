@@ -124,6 +124,7 @@ export interface OrderPaymentData {
   pixExpiresAt?: string;
   /** Cartão: link do checkout do Mercado Pago. */
   checkoutUrl?: string;
+  provider?: "asaas";
 }
 
 export interface OrderShipping {

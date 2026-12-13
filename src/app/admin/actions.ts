@@ -409,7 +409,7 @@ export async function savePaymentFeesAction(form: FormData) {
   await savePaymentFees({ pixPercent, cardPercent });
   // Todos os preços do site mudam.
   refreshSite();
-  redirect("/admin/integracoes?taxas=ok#mercado-pago");
+  redirect("/admin/integracoes?taxas=ok#taxas-pagamento");
 }
 
 // ---- Imagens da página inicial ----

@@ -14,6 +14,8 @@ export interface TrackedOrder {
   status: string;
   paymentMethod: string;
   paid: boolean;
+  paymentStatus: string | null;
+  asaas: boolean;
   items: { name: string; reference: string | null; size: string; color: string; qty: number; price: number; giftOriginalPrice?: number; preorder?: boolean }[];
   subtotal: number;
   discount: number;
@@ -50,6 +52,8 @@ export default function OrderTracker({ token, order }: { token: string; order: T
   const live = useOrderStatus(token, online && !order.paid);
   const paid = order.paid || Boolean(live?.paid);
   const status = live?.status ?? order.status;
+  const paymentStatus = live?.paymentStatus ?? order.paymentStatus;
+  const closed = paymentStatus === "expired" || paymentStatus === "cancelled";
   const rejected = !paid && order.paymentMethod === "card" && (live?.paymentStatus === "rejected" || live?.paymentStatus === "cancelled");
 
   // Pagou: o carrinho deste pedido já pode ser esvaziado.
@@ -97,6 +101,14 @@ export default function OrderTracker({ token, order }: { token: string; order: T
           <>
             <h1>Pagamento aprovado!</h1>
             <p className="order-lead">Obrigado, {order.firstName}! Seu pedido já está {order.pickup ? "sendo separado para retirada" : "em preparação para envio"}. A gente te avisa pelo WhatsApp a cada etapa.</p>
+          </>
+        ) : order.asaas ? (
+          <>
+            <h1>{closed ? "Prazo para pagamento encerrado" : "Aguardando pagamento"}</h1>
+            <p className="order-lead">{closed
+              ? "Volte à loja para fazer um novo pedido."
+              : "Se você já pagou, a confirmação aparece aqui. Você pode voltar ao Asaas para concluir o pagamento."}</p>
+            {!closed && order.checkoutUrl && <a className="btn btn-dark full" href={order.checkoutUrl}>Voltar ao pagamento</a>}
           </>
         ) : order.paymentMethod === "pix" ? (
           <>

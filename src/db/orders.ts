@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { notifySale } from "@/lib/order-email";
@@ -135,12 +135,24 @@ export async function getOrderByCode(code: string): Promise<OrderRow | null> {
   return row ?? null;
 }
 
+export async function getOrderByAsaasCheckout(checkoutId: string) {
+  const [order] = await getDb().select().from(orders).where(and(
+    eq(orders.paymentId, checkoutId),
+    sql`${orders.paymentData}->>'provider' = 'asaas'`
+  )).limit(1);
+  return order;
+}
+
+export async function closeAsaasCheckout(id: number, paymentStatus: "expired" | "cancelled") {
+  await getDb().update(orders).set({ paymentStatus }).where(and(eq(orders.id, id), isNull(orders.paidAt)));
+}
+
 export async function setOrderPayment(id: number, data: Pick<NewOrderRow, "paymentId" | "paymentStatus" | "paymentData">) {
   await getDb().update(orders).set(data).where(eq(orders.id, id));
 }
 
 /**
- * Registra o status de um pagamento lido da API do Mercado Pago.
+ * Registra o status de um pagamento confirmado pelo provedor.
  * Aprovado (com o valor certo) marca o pedido como pago e, se ainda estava
  * aguardando, passa para "Em preparação" (o que baixa o estoque).
  * Devolve verdadeiro quando o pedido acabou de ser pago.

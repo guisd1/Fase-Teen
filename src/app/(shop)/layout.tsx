@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { getProducts } from "@/db/products";
 import { getStore } from "@/stores";
 import ShopShell from "@/components/ShopShell";
-import { mercadoPagoConfigured } from "@/lib/mercado-pago";
+import { getPaymentProvider } from "@/lib/payment-provider";
+import { ASAAS_INSTALLMENTS } from "@/lib/asaas";
 import { getPromotions } from "@/db/settings";
 // Visitas (Vercel Web Analytics): só na loja, sem cookies. Ative em Analytics no projeto da Vercel.
 import { Analytics } from "@vercel/analytics/next";
@@ -12,11 +13,13 @@ import { Analytics } from "@vercel/analytics/next";
 export const revalidate = 60;
 
 export default async function ShopLayout({ children }: { children: ReactNode }) {
-  const store = getStore();
+  const base = getStore();
+  const provider = getPaymentProvider();
+  const store = provider === "asaas" ? { ...base, commerce: { ...base.commerce, installments: ASAAS_INSTALLMENTS } } : base;
   const [products, promotions] = await Promise.all([getProducts(), getPromotions()]);
   return (
     <>
-      <ShopShell store={store} products={products} onlinePayments={mercadoPagoConfigured()} promotions={promotions}>{children}</ShopShell>
+      <ShopShell store={store} products={products} onlinePayments={Boolean(provider)} promotions={promotions}>{children}</ShopShell>
       <Analytics />
     </>
   );
