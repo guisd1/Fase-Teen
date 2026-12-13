@@ -1,5 +1,6 @@
 "use client";
 
+import { asaasPhone, isAsaasFullName, ASAAS_MINIMUM_ERROR, ASAAS_MINIMUM_PAYMENT, ASAAS_NAME_ERROR, ASAAS_PHONE_ERROR } from "@/lib/asaas-validation";
 import { asaasCardInstallments } from "@/lib/asaas-installments";
 import { useEffect, useState, type FormEvent } from "react";
 import type { StoreConfig } from "@/stores/types";
@@ -176,6 +177,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const pixSaving = Math.round((cart.total - cart.pixTotal) * 100) / 100;
   const [registered, setRegistered] = useState<{ key: string; order: Registered | null; url: string } | null>(null);
   const delivery = cart.deliveryMode === "delivery";
+  const usesAsaas = Boolean(store.commerce.asaasPixInline && method !== "whatsapp");
   const requiresCpf = delivery || (store.commerce.asaasPixInline && method === "pix");
   // Mudar qualquer dado depois de registrar pede um novo registro (e uma nova mensagem).
   const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code, cart.gift?.productId, cart.hasPreorder]);
@@ -207,8 +209,21 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
     }
   };
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const checkoutForm = e.currentTarget;
+    if (usesAsaas && !isAsaasFullName(form.name)) {
+      setNote(ASAAS_NAME_ERROR);
+      const name = checkoutForm.elements.namedItem("name");
+      if (name instanceof HTMLInputElement) name.focus();
+      return;
+    }
+    if (usesAsaas && !asaasPhone(form.phone)) {
+      setNote(ASAAS_PHONE_ERROR);
+      const phone = checkoutForm.elements.namedItem("phone");
+      if (phone instanceof HTMLInputElement) phone.focus();
+      return;
+    }
     if (delivery) {
       if (!cart.selectedShipping) {
         cart.setShippingStatus("Calcule e escolha o frete para este CEP antes de enviar o pedido.");
@@ -232,6 +247,10 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
     if (sending) return;
 
     if (method !== "whatsapp") {
+      if (usesAsaas && (method === "pix" ? cart.pixTotal : cart.total) < ASAAS_MINIMUM_PAYMENT) {
+        setNote(ASAAS_MINIMUM_ERROR);
+        return;
+      }
       setSending(true);
       setNote(method === "pix" ? "Gerando o Pix..." : "Abrindo o pagamento seguro...");
       const result = await startOnlinePayment(cart, form, method);
@@ -323,7 +342,8 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
           <div className="checkout-section-title">Dados do cliente</div>
           <div className="form-grid">
             <label>Nome completo
-              <input name="name" required autoComplete="name" placeholder="Seu nome completo" value={form.name} onChange={set("name")} />
+              <input name="name" required autoComplete="name" placeholder="Seu nome completo" value={form.name} onChange={set("name")} maxLength={120} />
+              {usesAsaas && form.name.trim() && !isAsaasFullName(form.name) && <small className="field-error">{ASAAS_NAME_ERROR}</small>}
             </label>
             <label>WhatsApp
               <input name="phone" required inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000" value={form.phone} onChange={set("phone")} />

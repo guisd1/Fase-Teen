@@ -10,6 +10,7 @@ import { checkFirstVisitCoupon, reserveFirstVisitCoupon } from "@/db/first-visit
 import { QuoteError, quoteShipping } from "@/lib/shipping-quote";
 import { createCardCheckout, createPixPayment, saveLastError } from "@/lib/mercado-pago";
 import { createAsaasCheckout, createAsaasPix, deleteAsaasPix } from "@/lib/asaas";
+import { asaasPhone, isAsaasFullName, ASAAS_MINIMUM_ERROR, ASAAS_MINIMUM_PAYMENT, ASAAS_NAME_ERROR, ASAAS_PHONE_ERROR } from "@/lib/asaas-validation";
 import { getPaymentProvider } from "@/lib/payment-provider";
 import { getStore } from "@/stores";
 import { cleanSource } from "@/lib/traffic-source";
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
   const provider = getPaymentProvider();
   const paymentMethod: PaymentMethod = requested === "pix" || requested === "card" ? requested : "whatsapp";
   const online = paymentMethod !== "whatsapp";
+  const usesAsaas = online && provider === "asaas";
   if (online && !provider) return reply(503, { error: "Pagamento online indisponível. Você pode finalizar pelo WhatsApp." });
 
   const customerName = str(body?.customer?.name, 120);
@@ -65,6 +67,9 @@ export async function POST(request: Request) {
   const customerEmail = str(body?.customer?.email, 160) || null;
   if (!customerName || !customerPhone) return reply(400, { error: "Nome e WhatsApp são obrigatórios." });
   if (online && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail ?? "")) return reply(400, { error: "Informe um e-mail válido para pagar online." });
+
+  if (usesAsaas && !isAsaasFullName(customerName)) return reply(400, { error: ASAAS_NAME_ERROR });
+  if (usesAsaas && !asaasPhone(customerPhone)) return reply(400, { error: ASAAS_PHONE_ERROR });
 
   const rawItems: unknown[] = Array.isArray(body?.items) ? body.items.slice(0, 50) : [];
   if (!rawItems.length) return reply(400, { error: "Carrinho vazio." });
@@ -122,6 +127,9 @@ export async function POST(request: Request) {
       district: str(a.district, 120), city: str(a.city, 120), state: str(a.state, 2).toUpperCase()
     };
     if (address.cep.length !== 8 || !address.address || !address.city) return reply(400, { error: "Endereço incompleto." });
+    if (usesAsaas && (!address.number || !address.district || !/^[A-Z]{2}$/.test(address.state))) {
+      return reply(400, { error: "Preencha o número, o bairro e o estado do endereço de entrega." });
+    }
     const s = body?.shipping ?? {};
     if (online) {
       // Cobra o frete cotado agora, não o valor que veio do navegador.
@@ -193,6 +201,11 @@ export async function POST(request: Request) {
     freight = discountedFreight(freight, shippingDiscount.percent);
   }
   const total = round(productsTotal - discount + freight);
+  if (usesAsaas && total < ASAAS_MINIMUM_PAYMENT) {
+    if (releaseFirstVisit) await releaseFirstVisit().catch(() => {});
+    else if (couponCode) await releaseCoupon(couponCode).catch(() => {});
+    return reply(400, { error: ASAAS_MINIMUM_ERROR });
+  }
 
   const origin = cleanSource(body?.origin?.source, body?.origin?.campaign);
   let order;

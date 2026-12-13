@@ -1,5 +1,7 @@
+import { ASAAS_MINIMUM_PAYMENT } from "./asaas-validation";
+
 export const ASAAS_INSTALLMENTS = 6;
-const MINIMUM_INSTALLMENT_CENTS = 500;
+const MINIMUM_INSTALLMENT_CENTS = ASAAS_MINIMUM_PAYMENT * 100;
 
 export function asaasCardInstallments(total: number) {
   const cents = Math.round(total * 100);
