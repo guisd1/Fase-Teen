@@ -1,5 +1,6 @@
 "use client";
 
+import { asaasCardInstallments } from "@/lib/asaas-installments";
 import { useEffect, useState, type FormEvent } from "react";
 import type { StoreConfig } from "@/stores/types";
 import { cleanCep, formatCep, money, withRef } from "@/lib/format";
@@ -171,6 +172,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const [pixOrder, setPixOrder] = useState<OnlineOrder | null>(null);
   const pixStatus = useOrderStatus(pixOrder?.token ?? "", Boolean(pixOrder), () => cart.clearCart());
   // Economia no Pix em relação ao cartão (o Pix tem taxa menor).
+  const cardInstallments = store.commerce.asaasCardMinimumPerInstallment ? asaasCardInstallments(cart.total) : store.commerce.installments;
   const pixSaving = Math.round((cart.total - cart.pixTotal) * 100) / 100;
   const [registered, setRegistered] = useState<{ key: string; order: Registered | null; url: string } | null>(null);
   const delivery = cart.deliveryMode === "delivery";
@@ -396,7 +398,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
                   <b>{money(cart.pixTotal)}</b>
                 </button>
                 <button type="button" role="radio" aria-checked={method === "card"} className={`pay-option ${method === "card" ? "active" : ""}`} onClick={() => setMethod("card")}>
-                  <span><strong>Cartão de crédito</strong>{store.commerce.installments > 1 && <em>em até {store.commerce.installments}x sem acréscimo</em>}</span>
+                  <span><strong>Cartão de crédito</strong>{cardInstallments > 1 && <em>em até {cardInstallments}x sem acréscimo</em>}</span>
                   <b>{money(cart.total)}</b>
                 </button>
                 <button type="button" role="radio" aria-checked={method === "whatsapp"} className={`pay-option ${method === "whatsapp" ? "active" : ""}`} onClick={() => setMethod("whatsapp")}>

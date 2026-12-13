@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import type { OrderAddress } from "@/db/schema";
 
-export const ASAAS_INSTALLMENTS = 6;
+import { asaasCardInstallments } from "./asaas-installments";
+export { ASAAS_INSTALLMENTS } from "./asaas-installments";
 const CHECKOUT_MINUTES = 30;
 
 export function asaasSandbox() {
@@ -61,6 +62,8 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
   const returnUrl = new URL("/pedido/" + token, previewHost ? `https://${previewHost}` : siteUrl).href;
   const customerData = deliveryCustomer ? await deliveryCustomerData(deliveryCustomer) : undefined;
   const card = method === "card";
+  const installmentCount = card ? asaasCardInstallments(total) : 1;
+  const installments = installmentCount > 1;
   const response = await fetch(api + "/v3/checkouts", {
     method: "POST",
     cache: "no-store",
@@ -72,8 +75,8 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
     },
     body: JSON.stringify({
       billingTypes: [card ? "CREDIT_CARD" : "PIX"],
-      chargeTypes: card ? ["DETACHED", "INSTALLMENT"] : ["DETACHED"],
-      ...(card ? { installment: { maxInstallmentCount: ASAAS_INSTALLMENTS } } : {}),
+      chargeTypes: installments ? ["DETACHED", "INSTALLMENT"] : ["DETACHED"],
+      ...(installments ? { installment: { maxInstallmentCount: installmentCount } } : {}),
       minutesToExpire: CHECKOUT_MINUTES,
       externalReference: code,
       customerData,
@@ -81,7 +84,12 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
       items: [{ name: "Pedido " + code + " - Fase Teen", description: "Total do pedido", quantity: 1, value: total }]
     })
   });
-  if (!response.ok) throw new Error("Asaas recusou a criação do checkout (HTTP " + response.status + ").");
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const code = body?.errors?.[0]?.code;
+    const detail = typeof code === "string" && /^[a-zA-Z_0-9]{1,60}$/.test(code) ? `, código ${code}` : "";
+    throw new Error(`Asaas recusou a criação do checkout (HTTP ${response.status}${detail}).`);
+  }
   const checkout = await response.json();
   if (typeof checkout.id !== "string" || !checkout.id) throw new Error("O Asaas não retornou o identificador do checkout.");
 
