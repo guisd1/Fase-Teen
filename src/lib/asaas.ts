@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import type { OrderAddress } from "@/db/schema";
 
 export const ASAAS_INSTALLMENTS = 5;
 const CHECKOUT_MINUTES = 30;
@@ -18,16 +19,47 @@ export function validAsaasWebhook(received: string | null) {
   return expected.length >= 32 && actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export async function createAsaasCheckout({ method, code, total, siteUrl, token }: {
+type DeliveryCustomer = { name: string; email: string; phone: string; document: string; address: OrderAddress };
+
+async function deliveryCustomerData(customer: DeliveryCustomer) {
+  const { address } = customer;
+  const digits = customer.phone.replace(/\D/g, "");
+  const phone = digits.length > 11 && digits.startsWith("55") ? digits.slice(2) : digits;
+  if (!/^\d{10,11}$/.test(phone) || !address.number || !address.district) return undefined;
+
+  // O Asaas recebe o código IBGE do município. A consulta usa apenas o CEP.
+  const locality = await fetch(`https://viacep.com.br/ws/${address.cep}/json/`, {
+    signal: AbortSignal.timeout(2_500)
+  }).then(response => response.ok ? response.json() : null).catch(() => null);
+  if (locality?.uf !== address.state || !/^\d{7}$/.test(locality?.ibge ?? "")) return undefined;
+
+  return {
+    name: customer.name,
+    email: customer.email,
+    phone,
+    cpfCnpj: customer.document,
+    address: address.address,
+    addressNumber: address.number,
+    complement: address.complement || undefined,
+    postalCode: address.cep,
+    province: address.district,
+    city: Number(locality.ibge)
+  };
+}
+
+export async function createAsaasCheckout({ method, code, total, siteUrl, token, deliveryCustomer }: {
   method: "pix" | "card";
   code: string;
   total: number;
   siteUrl: string;
   token: string;
+  deliveryCustomer?: DeliveryCustomer;
 }) {
   const sandbox = asaasSandbox();
   const api = sandbox ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
-  const returnUrl = new URL("/pedido/" + token, siteUrl).href;
+  const previewHost = sandbox && process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_URL : undefined;
+  const returnUrl = new URL("/pedido/" + token, previewHost ? `https://${previewHost}` : siteUrl).href;
+  const customerData = deliveryCustomer ? await deliveryCustomerData(deliveryCustomer) : undefined;
   const card = method === "card";
   const response = await fetch(api + "/v3/checkouts", {
     method: "POST",
@@ -44,6 +76,7 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token 
       ...(card ? { installment: { maxInstallmentCount: ASAAS_INSTALLMENTS } } : {}),
       minutesToExpire: CHECKOUT_MINUTES,
       externalReference: code,
+      customerData,
       callback: { successUrl: returnUrl, cancelUrl: returnUrl, expiredUrl: returnUrl },
       items: [{ name: "Pedido " + code + " - Fase Teen", description: "Total do pedido", quantity: 1, value: total }]
     })
