@@ -50,7 +50,7 @@ const faseTeen: StoreConfig = {
   },
 
   commerce: {
-    installments: 5,
+    installments: 3,
     maxInstallments: 18,
     shippingNote: "Enviado em até 3 dias úteis.",
     sizeChartNote: "Confira as medidas antes de comprar. Se o tamanho não servir, você pode trocar por outro em até 7 dias após receber (o frete da troca é por conta da cliente).",
@@ -125,7 +125,7 @@ const faseTeen: StoreConfig = {
       paragraphs: ["Separamos as dúvidas mais comuns. Se a sua não estiver aqui, é só chamar a gente no WhatsApp."],
       faq: [
         { q: "Qual o prazo de envio?", a: "Os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. Pedidos com pré-venda são postados em até 7 dias úteis. O prazo de entrega da transportadora aparece quando você calcula o frete no carrinho." },
-        { q: "Quais as formas de pagamento?", a: "Você pode pagar no site pelo Mercado Pago, com Pix (com preço menor) ou cartão de crédito em até 5x sem acréscimo. Se preferir, também dá para finalizar pelo WhatsApp e combinar o pagamento com a gente." },
+        { q: "Quais as formas de pagamento?", a: "Você pode pagar no site pelo Mercado Pago, com Pix (com preço menor) ou cartão de crédito em até 3x sem acréscimo. Se preferir, também dá para finalizar pelo WhatsApp e combinar o pagamento com a gente." },
         { q: "Tem desconto no frete?", a: "Quando há uma promoção ativa, o carrinho mostra o desconto no frete e quanto falta para atingir o valor mínimo." },
         { q: "Como escolho o tamanho certo?", a: "Cada peça tem uma tabela de medidas na página do produto. Compare com as medidas de uma roupa que já sirva bem. Ficou na dúvida? Chame a gente no WhatsApp antes de comprar." },
         { q: "Posso trocar se o tamanho não servir?", a: "Pode. A troca por outro tamanho do mesmo modelo pode ser pedida em até 7 dias após o recebimento, conforme o estoque. A peça deve voltar sem uso, sem lavagem e com a etiqueta, e o frete da troca é por conta da cliente." },
