@@ -88,7 +88,12 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
     const body = await response.json().catch(() => null);
     const code = body?.errors?.[0]?.code;
     const detail = typeof code === "string" && /^[a-zA-Z_0-9]{1,60}$/.test(code) ? `, código ${code}` : "";
-    throw new Error(`Asaas recusou a criação do checkout (HTTP ${response.status}${detail}).`);
+    const description = body?.errors?.[0]?.description;
+    const fields = typeof description === "string"
+      ? description.match(/\b(?:billingTypes|chargeTypes|minutesToExpire|externalReference|callback|successUrl|cancelUrl|expiredUrl|items|quantity|value|installment|maxInstallmentCount|customerData|cpfCnpj|postalCode|addressNumber|province|city|autoRedirect|phone|email|nome|endereço|telefone|cidade|CPF|CEP|valor)\b/gi)
+      : null;
+    const hints = fields ? `, campos citados: ${[...new Set(fields)].join(", ")}` : "";
+    throw new Error(`Asaas recusou a criação do checkout (${method}, HTTP ${response.status}${detail}${hints}).`);
   }
   const checkout = await response.json();
   if (typeof checkout.id !== "string" || !checkout.id) throw new Error("O Asaas não retornou o identificador do checkout.");
