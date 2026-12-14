@@ -258,9 +258,7 @@ export async function POST(request: Request) {
     if (provider === "asaas") {
       const checkout = await createAsaasCheckout({
         method: paymentMethod, code: order.code, total, siteUrl: store.siteUrl, token: order.publicToken,
-        deliveryCustomer: address && customerDocument
-          ? { ...payer, phone: customerPhone, document: customerDocument, address }
-          : undefined
+        customer: { ...payer, phone: customerPhone, document: customerDocument, address }
       });
       await setOrderPayment(order.id, {
         paymentId: checkout.id,

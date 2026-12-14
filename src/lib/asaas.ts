@@ -21,50 +21,52 @@ export function validAsaasWebhook(received: string | null) {
   return expected.length >= 32 && actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-type DeliveryCustomer = { name: string; email: string; phone: string; document: string; address: OrderAddress };
+type CheckoutCustomer = { name: string; email: string; phone: string; document: string | null; address: OrderAddress | null };
 
-async function deliveryCustomerData(customer: DeliveryCustomer) {
+async function checkoutCustomerData(customer: CheckoutCustomer) {
   const { address } = customer;
-  const phone = asaasPhone(customer.phone);
-  if (!phone) return undefined;
+  const identification = {
+    name: customer.name,
+    email: customer.email,
+    phone: asaasPhone(customer.phone) ?? undefined,
+    cpfCnpj: customer.document ?? undefined
+  };
+  if (!address) return identification;
 
   // O Asaas recebe o código IBGE do município. A consulta usa apenas o CEP.
   const locality = await fetch(`https://viacep.com.br/ws/${address.cep}/json/`, {
     signal: AbortSignal.timeout(2_500)
   }).then(response => response.ok ? response.json() : null).catch(() => null);
-  if (locality?.uf !== address.state || !/^\d{7}$/.test(locality?.ibge ?? "")) return undefined;
+  const city = locality?.uf === address.state && /^\d{7}$/.test(locality?.ibge ?? "") ? Number(locality.ibge) : undefined;
 
   return {
-    name: customer.name,
-    email: customer.email,
-    phone,
-    cpfCnpj: customer.document,
+    ...identification,
     address: address.address,
     addressNumber: address.number,
     complement: address.complement || undefined,
     postalCode: address.cep,
     province: address.district,
-    city: Number(locality.ibge)
+    city
   };
 }
 
-export async function createAsaasCheckout({ method, code, total, siteUrl, token, deliveryCustomer }: {
+export async function createAsaasCheckout({ method, code, total, siteUrl, token, customer }: {
   method: "pix" | "card";
   code: string;
   total: number;
   siteUrl: string;
   token: string;
-  deliveryCustomer?: DeliveryCustomer;
+  customer: CheckoutCustomer;
 }) {
   const sandbox = asaasSandbox();
   const api = sandbox ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
   const previewHost = sandbox && process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_URL : undefined;
   const returnUrl = new URL("/pedido/" + token, previewHost ? `https://${previewHost}` : siteUrl).href;
-  const customerData = deliveryCustomer ? await deliveryCustomerData(deliveryCustomer) : undefined;
+  const customerData = await checkoutCustomerData(customer);
   const card = method === "card";
   const installmentCount = card ? asaasCardInstallments(total) : 1;
   const installments = installmentCount > 1;
-  const response = await fetch(api + "/v3/checkouts", {
+  const sendCheckout = (data?: Awaited<ReturnType<typeof checkoutCustomerData>>) => fetch(api + "/v3/checkouts", {
     method: "POST",
     cache: "no-store",
     signal: AbortSignal.timeout(12_000),
@@ -79,13 +81,20 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
       ...(installments ? { installment: { maxInstallmentCount: installmentCount } } : {}),
       minutesToExpire: CHECKOUT_MINUTES,
       externalReference: code,
-      customerData,
+      customerData: data,
       callback: { successUrl: returnUrl, cancelUrl: returnUrl, expiredUrl: returnUrl },
       items: [{ name: "Pedido " + code + " - Fase Teen", description: "Total do pedido", quantity: 1, value: total }]
     })
   });
+  let response = await sendCheckout(customerData);
+  let failure = response.ok ? null : await response.json().catch(() => null);
+  // O Asaas pode rejeitar um campo opcional em algumas contas. Só tentamos de novo após uma recusa explícita.
+  if (response.status === 400 && failure?.errors?.[0]?.code === "invalid_object") {
+    response = await sendCheckout();
+    failure = response.ok ? null : await response.json().catch(() => null);
+  }
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
+    const body = failure;
     const code = body?.errors?.[0]?.code;
     const detail = typeof code === "string" && /^[a-zA-Z_0-9]{1,60}$/.test(code) ? `, código ${code}` : "";
     const description = body?.errors?.[0]?.description;
@@ -100,7 +109,11 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
 
   const origin = sandbox ? "https://sandbox.asaas.com" : "https://asaas.com";
   const returnedLink = typeof checkout.link === "string" ? URL.parse(checkout.link) : null;
-  if (returnedLink?.origin === origin && returnedLink.pathname.startsWith("/checkoutSession/show")) {
+  const hosts = sandbox ? ["sandbox.asaas.com"] : ["asaas.com", "www.asaas.com"];
+  if (returnedLink?.protocol === "https:" && hosts.includes(returnedLink.host) &&
+      !returnedLink.username && !returnedLink.password &&
+      /^\/(?:\d+\/)?checkoutSession\/show(?:\/[^/]+)?$/.test(returnedLink.pathname) &&
+      (returnedLink.searchParams.get("id") === checkout.id || returnedLink.pathname.endsWith("/" + checkout.id))) {
     return { id: checkout.id, url: returnedLink.href };
   }
   const url = new URL("/checkoutSession/show", origin);
