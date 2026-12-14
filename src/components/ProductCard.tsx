@@ -21,7 +21,7 @@ export function PriceRow({ product, installments }: { product: Product; installm
       <div className="price-row card-price-line">
         <span className="price">{money(product.price)}</span>
         {product.oldPrice && product.oldPrice > product.price ? <span className="old-price">{money(product.oldPrice)}</span> : null}
-        {installments && installments > 1 && <span className="installment-label">em até {installments}x sem acréscimo</span>}
+        {installments && installments > 1 && <span className="installment-label">em até {installments}x de {money(product.price / installments)} sem juros</span>}
       </div>
     </div>
   );
