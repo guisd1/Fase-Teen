@@ -160,8 +160,8 @@ export async function POST(request: Request) {
 
   // Cupom: conferido de novo aqui (pode ter expirado desde que foi aplicado no carrinho).
   const asaasPix = provider === "asaas" && paymentMethod === "pix";
-  const customerDocument = !pickup || asaasPix ? cleanCpf(body?.customer?.document) : null;
-  if (asaasPix && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para gerar o Pix." });
+  const customerDocument = !pickup || usesAsaas ? cleanCpf(body?.customer?.document) : null;
+  if (usesAsaas && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para continuar com o pagamento." });
   if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
   const requestedCode = normalizeCode(body?.couponCode);
   const firstVisit = isFirstVisitCode(requestedCode, promos.firstVisitCouponCode);

@@ -178,7 +178,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const [registered, setRegistered] = useState<{ key: string; order: Registered | null; url: string } | null>(null);
   const delivery = cart.deliveryMode === "delivery";
   const usesAsaas = Boolean(store.commerce.asaasPixInline && method !== "whatsapp");
-  const requiresCpf = delivery || (store.commerce.asaasPixInline && method === "pix");
+  const requiresCpf = delivery || usesAsaas;
   // Mudar qualquer dado depois de registrar pede um novo registro (e uma nova mensagem).
   const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code, cart.gift?.productId, cart.hasPreorder]);
   const ready = registered?.key === orderKey ? registered : null;
@@ -241,7 +241,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
       return;
     }
     if (requiresCpf && !isValidCpf(form.cpf)) {
-      setNote(delivery ? "Confira o CPF: ele é necessário para a etiqueta de envio." : "Informe um CPF válido para gerar o Pix.");
+      setNote(delivery ? "Confira o CPF: ele é necessário para a etiqueta de envio." : "Informe um CPF válido para continuar com o pagamento.");
       return;
     }
     if (sending) return;
@@ -354,7 +354,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
           </label>
 
           {requiresCpf && (
-            <label>CPF <small className="field-hint">{delivery ? "para a etiqueta de envio" : "para gerar o Pix"}</small>
+            <label>CPF <small className="field-hint">{delivery ? "para a etiqueta de envio" : "para identificar o pagamento"}</small>
               <input
                 name="cpf" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00"
                 value={formatCpf(form.cpf)}

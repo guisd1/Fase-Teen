@@ -62,11 +62,14 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
   const api = sandbox ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
   const previewHost = sandbox && process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_URL : undefined;
   const returnUrl = new URL("/pedido/" + token, previewHost ? `https://${previewHost}` : siteUrl).href;
-  const customerData = await checkoutCustomerData(customer);
+  const customerData = customer.address ? await checkoutCustomerData(customer) : undefined;
+  const registeredCustomer = !customer.address && customer.document
+    ? await getOrCreateAsaasCustomer({ name: customer.name, email: customer.email, document: customer.document, phone: customer.phone })
+    : undefined;
   const card = method === "card";
   const installmentCount = card ? asaasCardInstallments(total) : 1;
   const installments = installmentCount > 1;
-  const sendCheckout = (data?: Awaited<ReturnType<typeof checkoutCustomerData>>) => fetch(api + "/v3/checkouts", {
+  const sendCheckout = (data?: Awaited<ReturnType<typeof checkoutCustomerData>>, customerId?: string) => fetch(api + "/v3/checkouts", {
     method: "POST",
     cache: "no-store",
     signal: AbortSignal.timeout(12_000),
@@ -82,14 +85,15 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
       minutesToExpire: CHECKOUT_MINUTES,
       externalReference: code,
       customerData: data,
+      customer: customerId,
       callback: { successUrl: returnUrl, cancelUrl: returnUrl, expiredUrl: returnUrl },
       items: [{ name: "Pedido " + code + " - Fase Teen", description: "Total do pedido", quantity: 1, value: total }]
     })
   });
-  let response = await sendCheckout(customerData);
+  let response = await sendCheckout(customerData, registeredCustomer);
   let failure = response.ok ? null : await response.json().catch(() => null);
   // O Asaas pode rejeitar um campo opcional em algumas contas. Só tentamos de novo após uma recusa explícita.
-  if (response.status === 400 && failure?.errors?.[0]?.code === "invalid_object") {
+  if (customerData && response.status === 400 && failure?.errors?.[0]?.code === "invalid_object") {
     response = await sendCheckout();
     failure = response.ok ? null : await response.json().catch(() => null);
   }
@@ -121,7 +125,7 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
   return { id: checkout.id, url: url.href };
 }
 
-type AsaasPixPayer = { name: string; email: string; document: string };
+type AsaasPayer = { name: string; email: string; document: string; phone?: string };
 
 async function asaasPaymentRequest(path: string, method = "GET", body?: object) {
   const base = asaasSandbox() ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
@@ -143,6 +147,17 @@ async function asaasPaymentRequest(path: string, method = "GET", body?: object) 
   return response.json();
 }
 
+async function getOrCreateAsaasCustomer(payer: AsaasPayer): Promise<string> {
+  const customers = await asaasPaymentRequest(`/customers?cpfCnpj=${encodeURIComponent(payer.document)}&limit=1`);
+  const phone = payer.phone ? asaasPhone(payer.phone) : null;
+  const customer = customers.data?.[0] ?? await asaasPaymentRequest("/customers", "POST", {
+    name: payer.name, email: payer.email, cpfCnpj: payer.document, notificationDisabled: true,
+    ...(phone ? (phone.length === 11 ? { mobilePhone: phone } : { phone }) : {})
+  });
+  if (typeof customer.id !== "string" || !customer.id) throw new Error("O Asaas não retornou o cliente.");
+  return customer.id;
+}
+
 export function deleteAsaasPix(paymentId: string) {
   return asaasPaymentRequest(`/payments/${encodeURIComponent(paymentId)}`, "DELETE");
 }
@@ -150,16 +165,12 @@ export function deleteAsaasPix(paymentId: string) {
 export async function createAsaasPix({ code, total, payer }: {
   code: string;
   total: number;
-  payer: AsaasPixPayer;
+  payer: AsaasPayer;
 }) {
-  const customers = await asaasPaymentRequest(`/customers?cpfCnpj=${encodeURIComponent(payer.document)}&limit=1`);
-  const customer = customers.data?.[0] ?? await asaasPaymentRequest("/customers", "POST", {
-    name: payer.name, email: payer.email, cpfCnpj: payer.document, notificationDisabled: true
-  });
-  if (typeof customer.id !== "string" || !customer.id) throw new Error("Asaas Pix não retornou o cliente.");
+  const customerId = await getOrCreateAsaasCustomer(payer);
   const dueDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const payment = await asaasPaymentRequest("/lean/payments", "POST", {
-    customer: customer.id, billingType: "PIX", value: total, dueDate, externalReference: code,
+    customer: customerId, billingType: "PIX", value: total, dueDate, externalReference: code,
     description: `Pedido ${code} - Fase Teen`
   });
   if (typeof payment.id !== "string" || !payment.id) throw new Error("Asaas Pix não retornou a cobrança.");
