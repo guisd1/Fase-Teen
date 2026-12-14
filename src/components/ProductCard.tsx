@@ -33,7 +33,7 @@ export function PixPrice({ product }: { product: Product }) {
   return <div className="pix-price">ou <strong>{money(product.pixPrice)}</strong> no Pix</div>;
 }
 
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({ product, showReference = true }: { product: Product; showReference?: boolean }) {
   const { store } = useShop();
   const installments = store.commerce.asaasCardMinimumPerInstallment
     ? asaasCardInstallments(product.price)
@@ -56,7 +56,7 @@ export default function ProductCard({ product }: { product: Product }) {
       <div className="product-info">
         {product.category && <div className="product-category">{product.category}</div>}
         <h3><Link href={href} onClick={clicked}>{product.name}</Link></h3>
-        {product.reference && <div className="product-ref">Ref.: {product.reference}</div>}
+        {showReference && product.reference && <div className="product-ref">Ref.: {product.reference}</div>}
         <PriceRow product={product} installments={installments} />
       </div>
     </article>

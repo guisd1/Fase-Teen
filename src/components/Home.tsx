@@ -138,7 +138,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
     return r;
   }, [products, category, search, sort, size, color, price, onlyFavorites, favorites, range]);
 
-  const card = (p: Product) => <ProductCard key={p.id} product={p} />;
+  const card = (p: Product) => <ProductCard key={p.id} product={p} showReference={false} />;
 
   const launchesFirst = store.id === "fase-teen";
   const countdown = promotions.launch && <LaunchCountdown title={promotions.launch.title} date={promotions.launch.date} />;
