@@ -18,7 +18,8 @@ import { cleanCpf, isValidCpf } from "@/lib/cpf";
 import { getPromotions } from "@/db/settings";
 import { discountedFreight } from "@/lib/promotions";
 import { markCartRecovered } from "@/db/recovery";
-import { notifySale } from "@/lib/order-email";
+import { after } from "next/server";
+import { notifySale, sendBuyerOrderLinks } from "@/lib/order-email";
 import { notifyOrderPush } from "@/lib/push";
 import { adminGetOrder } from "@/db/orders";
 import { isPreorder } from "@/lib/preorder";
@@ -230,12 +231,18 @@ export async function POST(request: Request) {
   // Quem estava na lista de carrinhos abandonados comprou: sai da lista.
   await markCartRecovered(customerPhone, order.code).catch(() => {});
 
+  const finish = (data: object) => {
+    if (customerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      after(() => sendBuyerOrderLinks(customerEmail, [order], true));
+    }
+    return reply(200, data);
+  };
   const result = { code: order.code, token: order.publicToken, subtotal, discount, couponCode, couponError, paymentDiscount, freight, total };
   if (!online) {
     // Pedido pelo WhatsApp: avisa a loja por e-mail (Pix/cartão avisam quando o pagamento é aprovado).
     const saved = await adminGetOrder(order.id).catch(() => null);
     if (saved) await Promise.all([notifySale(saved, "whatsapp"), notifyOrderPush(saved, "new")]);
-    return reply(200, result);
+    return finish(result);
   }
 
   // Cria a sessão de pagamento. Se falhar, o pedido é desfeito.
@@ -253,7 +260,7 @@ export async function POST(request: Request) {
         throw error;
       }
       await pushNewOrder(order.id).catch(error => console.error("Falha ao notificar novo pedido:", error));
-      return reply(200, { ...result, pix });
+      return finish({ ...result, pix });
     }
     if (provider === "asaas") {
       const checkout = await createAsaasCheckout({
@@ -266,19 +273,19 @@ export async function POST(request: Request) {
         paymentData: { provider: "asaas", checkoutUrl: checkout.url }
       });
       await pushNewOrder(order.id).catch(error => console.error("Falha ao notificar novo pedido:", error));
-      return reply(200, { ...result, checkoutUrl: checkout.url });
+      return finish({ ...result, checkoutUrl: checkout.url });
     }
     if (paymentMethod === "pix") {
       const pix = await createPixPayment({ code: order.code, total, payer, description });
       const paymentData = { pixCode: pix.pixCode, pixQrBase64: pix.pixQrBase64, pixExpiresAt: pix.pixExpiresAt };
       await setOrderPayment(order.id, { paymentId: pix.paymentId, paymentStatus: pix.status, paymentData });
       await pushNewOrder(order.id);
-      return reply(200, { ...result, pix: paymentData });
+      return finish({ ...result, pix: paymentData });
     }
     const card = await createCardCheckout({ code: order.code, token: order.publicToken, total, payer, description, installments: store.commerce.maxInstallments ?? store.commerce.installments });
     await setOrderPayment(order.id, { paymentId: null, paymentStatus: "aguardando", paymentData: { checkoutUrl: card.checkoutUrl } });
     await pushNewOrder(order.id);
-    return reply(200, { ...result, checkoutUrl: card.checkoutUrl });
+    return finish({ ...result, checkoutUrl: card.checkoutUrl });
   } catch (error) {
     console.error("Falha ao criar pagamento em", provider, error);
     const reason = error instanceof Error ? error.message : String(error);

@@ -170,8 +170,8 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const [needsShipping, setNeedsShipping] = useState(false);
   const [sending, setSending] = useState(false);
   const [method, setMethod] = useState<PaymentChoice>(onlinePayments ? "pix" : "whatsapp");
-  const [pixOrder, setPixOrder] = useState<OnlineOrder | null>(null);
-  const pixStatus = useOrderStatus(pixOrder?.token ?? "", Boolean(pixOrder), () => cart.clearCart());
+  const [onlineOrder, setOnlineOrder] = useState<OnlineOrder | null>(null);
+  const pixStatus = useOrderStatus(onlineOrder?.token ?? "", Boolean(onlineOrder), () => cart.clearCart());
   // Economia no Pix em relação ao cartão (o Pix tem taxa menor).
   const cardInstallments = store.commerce.asaasCardMinimumPerInstallment ? asaasCardInstallments(cart.total) : store.commerce.installments;
   const pixSaving = Math.round((cart.total - cart.pixTotal) * 100) / 100;
@@ -263,14 +263,9 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
         }
         return;
       }
-      if (result.checkoutUrl) {
-        // O pagamento abre na mesma aba e retorna para o acompanhamento do pedido.
-        window.location.href = result.checkoutUrl;
-        return;
-      }
       setSending(false);
       setNote("");
-      setPixOrder(result);
+      setOnlineOrder(result);
       return;
     }
 
@@ -312,22 +307,28 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
     <div className="checkout-modal" role="dialog" aria-modal="true" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="checkout-card">
         <button className="modal-close" type="button" onClick={onClose}>×</button>
-        {pixOrder ? (
+        {onlineOrder ? (
           <>
-            <p className="eyebrow">PEDIDO Nº {pixOrder.code}</p>
+            <p className="eyebrow">PEDIDO Nº {onlineOrder.code}</p>
             {pixStatus?.paid ? (
               <div className="pix-paid">
                 <h2>Pagamento aprovado!</h2>
                 <p>Obrigado! Seu pedido já está em preparação. A gente te avisa pelo WhatsApp a cada etapa.</p>
-                <a className="btn btn-dark full" href={`/pedido/${pixOrder.token}`}>Ver meu pedido</a>
+                <a className="btn btn-dark full" href={`/pedido/${onlineOrder.token}`}>Ver meu pedido</a>
               </div>
+            ) : onlineOrder.checkoutUrl ? (
+              <>
+                <h2>Pedido registrado</h2>
+                <p>Acompanhe o pagamento pelo número do pedido ou pelo link enviado ao seu e-mail.</p>
+                <a className="btn btn-dark full" href={onlineOrder.checkoutUrl}>Continuar para o pagamento</a>
+              </>
             ) : (
               <>
                 <h2>Pague com Pix</h2>
-                {pixOrder.pix && <PixPayment pix={pixOrder.pix} total={pixOrder.total} />}
+                {onlineOrder.pix && <PixPayment pix={onlineOrder.pix} total={onlineOrder.total} />}
                 <p className="pix-later">
                   Pode fechar esta janela: o pagamento continua valendo e você acompanha em{" "}
-                  <a href={`/pedido/${pixOrder.token}`}>seu pedido</a>.
+                  <a href={`/pedido/${onlineOrder.token}`}>seu pedido</a>.
                 </p>
               </>
             )}

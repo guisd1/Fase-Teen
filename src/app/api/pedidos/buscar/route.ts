@@ -1,4 +1,7 @@
-import { getOrderByCode } from "@/db/orders";
+import { after } from "next/server";
+import { isValidCpf } from "@/lib/cpf";
+import { sendBuyerOrderLinks } from "@/lib/order-email";
+import { findOrdersByCpfAndEmail, getOrderByCode } from "@/db/orders";
 import { rateLimited } from "@/lib/redis";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +17,28 @@ export async function POST(request: Request) {
     return Response.json({ error: "Muitas tentativas. Aguarde um pouco e tente de novo." }, { status: 429 });
   }
   const body = await request.json().catch(() => ({}));
-  const code = digits(String(body.code ?? ""));
-  const contact = String(body.contact ?? "").trim().toLowerCase();
+  if (body?.mode === "cpf") {
+    if (await rateLimited(request, "buscar-pedido-cpf", 4, 60 * 60, true)) {
+      return Response.json({ error: "Muitas tentativas. Aguarde um pouco e tente de novo." }, { status: 429 });
+    }
+    const cpf = digits(String(body.cpf ?? ""));
+    const email = String(body.email ?? "").trim().toLowerCase();
+    if (cpf.length !== 11 || !isValidCpf(cpf) || email.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return Response.json({ error: "Informe um CPF válido e o e-mail usado na compra." }, { status: 400 });
+    }
+    after(async () => {
+      try {
+        const orders = await findOrdersByCpfAndEmail(cpf, email);
+        const recipient = orders[0]?.email?.trim();
+        if (recipient) await sendBuyerOrderLinks(recipient, orders);
+      } catch {
+        console.error("Falha ao buscar pedidos por CPF.");
+      }
+    });
+    return Response.json({ sent: true });
+  }
+  const code = digits(String(body?.code ?? ""));
+  const contact = String(body?.contact ?? "").trim().toLowerCase();
   if (!/^\d{6}$/.test(code) || !contact) {
     return Response.json({ error: "Informe o número do pedido (6 dígitos) e o e-mail ou telefone da compra." }, { status: 400 });
   }

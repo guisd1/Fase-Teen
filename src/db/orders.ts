@@ -67,6 +67,14 @@ export async function listPendingAsaasOrders(cursor: number | null) {
   )).orderBy(desc(orders.id)).limit(9);
 }
 
+export async function findOrdersByCpfAndEmail(cpf: string, email: string) {
+  if (!hasDatabase()) return [];
+  return getDb().select({ code: orders.code, publicToken: orders.publicToken, email: orders.customerEmail })
+    .from(orders)
+    .where(and(eq(orders.customerDocument, cpf), sql`lower(trim(${orders.customerEmail})) = ${email}`))
+    .orderBy(desc(orders.id)).limit(20);
+}
+
 export async function adminGetOrder(id: number): Promise<OrderRow | null> {
   if (!hasDatabase()) return null;
   const [row] = await getDb().select().from(orders).where(eq(orders.id, id));

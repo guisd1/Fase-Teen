@@ -18,6 +18,7 @@ async function sendBrevo(to: string, from: string, subject: string, html: string
   if (!apiKey) throw new Error("BREVO_API_KEY não configurada na Vercel.");
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
+    signal: AbortSignal.timeout(8000),
     headers: { "api-key": apiKey, "Accept": "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({
       sender: { name: getStore().name, email: from },
@@ -66,6 +67,26 @@ export async function notifySale(order: OrderRow, reason: "whatsapp" | "paid") {
   } catch (error) {
     console.error("Aviso de venda por e-mail:", error);
     await saveOrderEmailError(error instanceof Error ? error.message : String(error)).catch(() => {});
+  }
+}
+
+export async function sendBuyerOrderLinks(to: string, orders: Pick<OrderRow, "code" | "publicToken">[], received = false) {
+  if (!orders.length) return;
+  try {
+    const cfg = await getOrderEmailSettings();
+    const from = cfg?.from || cfg?.to;
+    if (!from) throw new Error("Remetente de vendas não configurado.");
+    const store = getStore();
+    const subject = received ? `Pedido nº ${orders[0].code} recebido • ${store.name}` : `Acompanhe seus pedidos • ${store.name}`;
+    const heading = received ? `Recebemos o pedido nº ${orders[0].code}` : "Acompanhe seus pedidos";
+    const links = orders.map(order => {
+      const url = new URL(`/pedido/${order.publicToken}`, store.siteUrl);
+      return `<li><a href="${esc(url.href)}">Acompanhar pedido nº ${esc(order.code)}</a></li>`;
+    }).join("");
+    await sendBrevo(to, from, subject, `<div style="font-family:Arial,sans-serif"><h2>${esc(heading)}</h2>
+      <p>Confira o pagamento, a entrega e o rastreio pelos links abaixo.</p><ul>${links}</ul></div>`);
+  } catch {
+    console.error("Falha ao enviar acompanhamento de pedido ao comprador.");
   }
 }
 
