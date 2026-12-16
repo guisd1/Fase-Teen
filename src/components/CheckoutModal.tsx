@@ -42,6 +42,7 @@ function initialForm(cart: Cart): FormData {
 
 /** Pedido gravado no painel, com o desconto confirmado pelo servidor. */
 interface Registered {
+  token?: string;
   freight: number;
   /** Número do pedido que o cliente vê. */
   code: string;
@@ -96,7 +97,7 @@ async function registerOrder(cart: Cart, data: FormData): Promise<Registered | {
     // Tamanho esgotou desde que a página abriu: não manda o pedido.
     if (r.status === 409 && (json.stockChanged || json.couponChanged)) return { orderError: String(json.error) };
     if (!r.ok || typeof json.code !== "string") return null;
-    return { code: json.code, freight: Number(json.freight) || 0, discount: Number(json.discount) || 0, couponCode: json.couponCode ?? null, couponError: json.couponError ?? null };
+    return { code: json.code, token: typeof json.token === "string" ? json.token : undefined, freight: Number(json.freight) || 0, discount: Number(json.discount) || 0, couponCode: json.couponCode ?? null, couponError: json.couponError ?? null };
   } catch {
     return null;
   }
@@ -314,21 +315,21 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
               <div className="pix-paid">
                 <h2>Pagamento aprovado!</h2>
                 <p>Obrigado! Seu pedido já está em preparação. A gente te avisa pelo WhatsApp a cada etapa.</p>
-                <a className="btn btn-dark full" href={`/pedido/${onlineOrder.token}`}>Ver meu pedido</a>
+                <a className="btn btn-dark full" href={`/pedido/${onlineOrder.token}`}>Acompanhar pedido</a>
               </div>
             ) : onlineOrder.checkoutUrl ? (
               <>
-                <h2>Pedido registrado</h2>
-                <p>Acompanhe o pagamento pelo número do pedido ou pelo link enviado ao seu e-mail.</p>
+                <h2>Aguardando pagamento</h2>
                 <a className="btn btn-dark full" href={onlineOrder.checkoutUrl}>Continuar para o pagamento</a>
+                <p className="pix-later"><a href={`/pedido/${onlineOrder.token}`}>Acompanhar pedido</a></p>
               </>
             ) : (
               <>
-                <h2>Pague com Pix</h2>
+                <h2>Aguardando pagamento</h2>
                 {onlineOrder.pix && <PixPayment pix={onlineOrder.pix} total={onlineOrder.total} />}
                 <p className="pix-later">
-                  Pode fechar esta janela: o pagamento continua valendo e você acompanha em{" "}
-                  <a href={`/pedido/${onlineOrder.token}`}>seu pedido</a>.
+                  Veja o status do pagamento a qualquer momento.{" "}
+                  <a href={`/pedido/${onlineOrder.token}`}>Acompanhar pedido</a>.
                 </p>
               </>
             )}
@@ -438,11 +439,12 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
           ) : ready ? (
             <div className="checkout-ready">
               {ready.order ? (
-                <p>Pedido <strong>nº {ready.order.code}</strong> registrado! Agora é só enviar a mensagem:</p>
+                <p>Pedido <strong>nº {ready.order.code}</strong> registrado. Pagamento a combinar pelo WhatsApp.</p>
               ) : (
                 <p>Não conseguimos registrar o pedido agora, mas você pode enviá-lo pelo WhatsApp do mesmo jeito.</p>
               )}
               <a className="btn btn-dark full" href={ready.url} target="_blank" rel="noopener">Abrir o WhatsApp</a>
+              {ready.order?.token && <a className="btn btn-light full" href={`/pedido/${ready.order.token}`}>Acompanhar pedido</a>}
               {!ready.order && (
                 <button className="btn btn-light full" type="submit" disabled={sending}>{sending ? "Registrando..." : "Tentar registrar de novo"}</button>
               )}

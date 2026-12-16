@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import { notifySale } from "@/lib/order-email";
+import { notifySale, sendBuyerOrderLinks } from "@/lib/order-email";
 import { notifyOrderPush } from "@/lib/push";
 import { getDb, hasDatabase } from "./client";
 import { orders, products, type NewOrderRow, type OrderRow } from "./schema";
@@ -194,7 +194,11 @@ export async function applyPayment(order: OrderRow, payment: { id: string; statu
     return approved ? row : null;
   });
   if (!updated) return false;
-  await Promise.all([notifySale(updated, "paid"), notifyOrderPush(updated, "paid")]);
+  await Promise.all([
+    notifySale(updated, "paid"),
+    notifyOrderPush(updated, "paid"),
+    updated.customerEmail ? sendBuyerOrderLinks(updated.customerEmail, [updated], "paid") : undefined
+  ]);
   return true;
 }
 

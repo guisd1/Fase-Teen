@@ -70,21 +70,22 @@ export async function notifySale(order: OrderRow, reason: "whatsapp" | "paid") {
   }
 }
 
-export async function sendBuyerOrderLinks(to: string, orders: Pick<OrderRow, "code" | "publicToken">[], received = false) {
+export async function sendBuyerOrderLinks(to: string, orders: Pick<OrderRow, "code" | "publicToken">[], status?: "pending" | "whatsapp" | "paid") {
   if (!orders.length) return;
   try {
     const cfg = await getOrderEmailSettings();
     const from = cfg?.from || cfg?.to;
     if (!from) throw new Error("Remetente de vendas não configurado.");
     const store = getStore();
-    const subject = received ? `Pedido nº ${orders[0].code} recebido • ${store.name}` : `Acompanhe seus pedidos • ${store.name}`;
-    const heading = received ? `Recebemos o pedido nº ${orders[0].code}` : "Acompanhe seus pedidos";
+    const heading = status === "paid" ? `Pagamento aprovado • Pedido nº ${orders[0].code}` : status ? `Recebemos o pedido nº ${orders[0].code}` : "Acompanhe seus pedidos";
+    const subject = `${heading} • ${store.name}`;
+    const payment = status === "paid" ? "Pagamento aprovado" : status === "pending" ? "Aguardando pagamento" : status === "whatsapp" ? "Pagamento a combinar pelo WhatsApp" : null;
     const links = orders.map(order => {
       const url = new URL(`/pedido/${order.publicToken}`, store.siteUrl);
       return `<li><a href="${esc(url.href)}">Acompanhar pedido nº ${esc(order.code)}</a></li>`;
     }).join("");
     await sendBrevo(to, from, subject, `<div style="font-family:Arial,sans-serif"><h2>${esc(heading)}</h2>
-      <p>Confira o pagamento, a entrega e o rastreio pelos links abaixo.</p><ul>${links}</ul></div>`);
+      ${payment ? `<p>Pagamento: <strong>${esc(payment)}</strong></p>` : ""}<p>Confira a entrega e o rastreio pelos links abaixo.</p><ul>${links}</ul></div>`);
   } catch {
     console.error("Falha ao enviar acompanhamento de pedido ao comprador.");
   }

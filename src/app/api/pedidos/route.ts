@@ -233,7 +233,7 @@ export async function POST(request: Request) {
 
   const finish = (data: object) => {
     if (customerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
-      after(() => sendBuyerOrderLinks(customerEmail, [order], true));
+      after(() => sendBuyerOrderLinks(customerEmail, [order], online ? "pending" : "whatsapp"));
     }
     return reply(200, data);
   };

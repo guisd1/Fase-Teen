@@ -11,7 +11,7 @@ import { optimized } from "@/lib/image";
 import { usePhotoSwipe } from "./usePhotoSwipe";
 import PhotoSwipePreview from "./PhotoSwipePreview";
 
-import { availableSizeStock } from "@/lib/stock-check";
+import { variantStock } from "@/lib/stock-check";
 
 type Sort = "featured" | "price-low" | "price-high" | "name";
 
@@ -104,12 +104,15 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
   const [price, setPrice] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const sizes = useMemo(
-    () => [...new Set(products.flatMap(p => p.sizes.map(s => s.size)))].sort((a, b) => (Number(a) || 999) - (Number(b) || 999) || a.localeCompare(b)),
-    [products]
+    () => [...new Set(products.flatMap(product => product.sizes
+      .filter(({ size }) => color ? variantStock(product, size, color) > 0 : (product.colors.length ? product.colors : [""]).some(option => variantStock(product, size, option) > 0))
+      .map(({ size }) => size)))].sort((a, b) => (Number(a) || 999) - (Number(b) || 999) || a.localeCompare(b)),
+    [products, color]
   );
+  const selectedSize = sizes.includes(size) ? size : "";
   const colors = useMemo(() => [...new Set(products.flatMap(p => p.colors))].sort((a, b) => a.localeCompare(b, "pt-BR")), [products]);
   const range = PRICE_RANGES.find(r => r.key === price) ?? PRICE_RANGES[0];
-  const anyFilter = Boolean(size || color || price || onlyFavorites || category !== "Todos");
+  const anyFilter = Boolean(selectedSize || color || price || onlyFavorites || category !== "Todos");
   const clearFilters = () => { setSize(""); setColor(""); setPrice(""); setOnlyFavorites(false); setCategory("Todos"); };
 
   const categories = useMemo(
@@ -125,7 +128,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
   const filtered = useMemo(() => {
     let r = [...products];
     if (category !== "Todos") r = r.filter(p => p.category === category);
-    if (size) r = r.filter(p => p.sizes.some(s => s.size === size && availableSizeStock(s) > 0));
+    if (selectedSize) r = r.filter(p => p.sizes.length > 0 && (color ? [color] : p.colors.length ? p.colors : [""]).some(option => variantStock(p, selectedSize, option) > 0));
     if (color) r = r.filter(p => p.colors.includes(color));
     if (price) r = r.filter(p => p.price >= range.min && p.price < range.max);
     if (onlyFavorites) r = r.filter(p => favorites.includes(p.id));
@@ -136,7 +139,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
     if (sort === "name") r.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     if (sort === "featured") r.sort((a, b) => Number(b.featured) - Number(a.featured));
     return r;
-  }, [products, category, search, sort, size, color, price, onlyFavorites, favorites, range]);
+  }, [products, category, search, sort, selectedSize, color, price, onlyFavorites, favorites, range]);
 
   const card = (p: Product) => <ProductCard key={p.id} product={p} showReference={false} />;
 
@@ -257,13 +260,13 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
             </div>
             <div className="filter-selects">
               {sizes.length > 0 && (
-                <select aria-label="Tamanho" value={size} onChange={e => setSize(e.target.value)}>
-                  <option value="">Todos os tamanhos</option>
+                <select aria-label="Tamanho disponível" value={selectedSize} onChange={e => setSize(e.target.value)}>
+                  <option value="">Tamanhos disponíveis</option>
                   {sizes.map(s => <option key={s} value={s}>Tamanho {s}</option>)}
                 </select>
               )}
               {colors.length > 0 && (
-                <select aria-label="Cor" value={color} onChange={e => setColor(e.target.value)}>
+                <select aria-label="Cor" value={color} onChange={e => { setColor(e.target.value); setSize(selectedSize); }}>
                   <option value="">Todas as cores</option>
                   {colors.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
