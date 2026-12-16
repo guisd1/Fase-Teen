@@ -1,0 +1,60 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 72svh;
+  padding: clamp(28px, 7vw, 88px) 20px;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 12% 6%, var(--hero-1), transparent 52%),
+    radial-gradient(ellipse at 92% 92%, var(--hero-3), transparent 56%),
+    var(--hero-2);
+}
+
+.card {
+  width: min(100%, 560px);
+  padding: clamp(28px, 6vw, 56px);
+  border: 1px solid white;
+  border-radius: clamp(24px, 5vw, 40px);
+  background: #fff;
+  box-shadow: 0 20px 55px color-mix(in srgb, var(--primary-dark) 14%, transparent);
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  margin: 0 auto 12px;
+  object-fit: contain;
+}
+
+.code {
+  margin: 0 0 12px;
+  color: var(--primary-dark);
+  font: 800 clamp(4rem, 13vw, 8rem)/0.95 var(--font-heading);
+  letter-spacing: -0.07em;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  line-height: 1.15;
+}
+
+.message {
+  max-width: 36ch;
+  margin: 14px auto 0;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+@media (max-width: 440px) {
+  .actions > a {
+    width: 100%;
+  }
+}
