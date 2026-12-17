@@ -86,7 +86,7 @@ const expiredUnpaidOrder = () => sql<boolean>`
   ${orders.status} = 'pendente' and ${orders.paidAt} is null
   and ${orders.paymentMethod} <> 'whatsapp'
   and (
-    coalesce(${orders.paymentStatus} = 'expired', false)
+    coalesce(${orders.paymentStatus} in ('expired', 'cancelled'), false)
     or (
       ${orders.paymentMethod} = 'pix'
       and coalesce(${orders.paymentStatus} in ('pending', 'aguardando'), true)
