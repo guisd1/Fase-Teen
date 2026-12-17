@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { rateLimited } from "@/lib/redis";
 import { del } from "@vercel/blob";
+import { confirmAdminApproval, requestAdminApproval, requiresAdminApproval } from "@/lib/admin-approval";
 import { checkCredentials, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { disconnectYoutube } from "@/lib/youtube";
 import { adminApplyFlashSale, adminCreateProduct, adminDeleteProduct, adminDuplicateProduct, adminGetProduct, adminListProducts, adminSetProductOrder, adminSetStock, adminUpdateProduct, allProductImageUrls } from "@/db/products";
@@ -25,21 +26,44 @@ import { isOrderStatus, type OrderStatus } from "@/lib/order-status";
 
 export interface LoginState {
   error: string;
+  awaitingCode?: boolean;
   /** Devolvido para o formulário não apagar o e-mail digitado. */
   email: string;
 }
 
 export async function login(_: LoginState | null, form: FormData): Promise<LoginState> {
+  const approvalRequired = requiresAdminApproval();
+  if (approvalRequired && form.has("code")) {
+    try {
+      if (!(await confirmAdminApproval(String(form.get("code") ?? "").trim()))) {
+        return { error: "Código inválido ou expirado. Confira o e-mail ou solicite um novo código.", email: "", awaitingCode: true };
+      }
+    } catch {
+      return { error: "A confirmação está temporariamente indisponível. Tente novamente.", email: "", awaitingCode: true };
+    }
+    await startSession();
+    redirect("/admin");
+  }
+  const requestHeaders = await headers();
   const email = String(form.get("email") || "");
   const password = String(form.get("password") || "");
   // Contra tentativas de senha em massa: no máximo 10 tentativas a cada 15 minutos por internet.
-  if (await rateLimited({ headers: await headers() }, "admin-login", 10, 15 * 60)) {
+  if (await rateLimited({ headers: requestHeaders }, "admin-login", 10, 15 * 60, approvalRequired)) {
     return { error: "Muitas tentativas de login. Aguarde 15 minutos e tente de novo.", email };
   }
   if (!checkCredentials(email, password)) {
     // Atraso fixo para dificultar tentativas em massa.
     await new Promise(r => setTimeout(r, 800));
     return { error: "E-mail ou senha incorretos.", email };
+  }
+  if (approvalRequired) {
+    try {
+      await requestAdminApproval(email.trim().toLowerCase(), requestHeaders);
+      return { error: "", email, awaitingCode: true };
+    } catch {
+      console.error("Não foi possível enviar a confirmação de acesso ao painel.");
+      return { error: "Não foi possível enviar o código de acesso. Tente novamente em instantes.", email };
+    }
   }
   await startSession();
   redirect("/admin");

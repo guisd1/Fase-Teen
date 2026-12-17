@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { getStore } from "@/stores";
 import { redirect } from "next/navigation";
 
 /*
@@ -12,6 +13,7 @@ import { redirect } from "next/navigation";
 
 const COOKIE = "admin_session";
 const SESSION_DAYS = 7;
+const FASE_TEEN_SESSION_VERSION = 2;
 
 /**
  * Lê a variável tolerando erros comuns ao colar na Vercel:
@@ -74,6 +76,7 @@ function sign(payload: string) {
 export async function startSession() {
   const payload = Buffer.from(JSON.stringify({
     email: env("ADMIN_EMAIL"),
+    version: FASE_TEEN_SESSION_VERSION,
     exp: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
   })).toString("base64url");
   (await cookies()).set(COOKIE, `${payload}.${sign(payload)}`, {
@@ -98,7 +101,8 @@ export async function isAdmin() {
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     // Trocar ADMIN_EMAIL na Vercel invalida as sessões antigas.
-    return data.exp > Date.now() && data.email === env("ADMIN_EMAIL");
+    return data.exp > Date.now() && data.email === env("ADMIN_EMAIL") &&
+      (getStore().id !== "fase-teen" || data.version === FASE_TEEN_SESSION_VERSION);
   } catch {
     return false;
   }

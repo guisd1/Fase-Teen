@@ -11,9 +11,9 @@ import { getStore } from "@/stores";
 import { money, withRef } from "./format";
 import { paymentMethodLabel } from "./payment-labels";
 
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+export const escapeEmailHtml = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
-async function sendBrevo(to: string, from: string, subject: string, html: string) {
+export async function sendBrevo(to: string | string[], from: string, subject: string, html: string) {
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey) throw new Error("BREVO_API_KEY não configurada na Vercel.");
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -22,7 +22,7 @@ async function sendBrevo(to: string, from: string, subject: string, html: string
     headers: { "api-key": apiKey, "Accept": "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({
       sender: { name: getStore().name, email: from },
-      to: [{ email: to }],
+      to: (Array.isArray(to) ? to : [to]).map(email => ({ email })),
       subject,
       htmlContent: html
     })
@@ -32,6 +32,8 @@ async function sendBrevo(to: string, from: string, subject: string, html: string
     throw new Error(data?.message || `A Brevo recusou o e-mail (${response.status}).`);
   }
 }
+
+const esc = escapeEmailHtml;
 
 function orderHtml(order: OrderRow, headline: string) {
   const store = getStore();
