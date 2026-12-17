@@ -5,6 +5,7 @@
 */
 import { getDb, hasDatabase } from "./client";
 import { orders, products, type OrderRow, type ProductRow } from "./schema";
+import { adminCountOrders } from "./orders";
 import { getSavedFees } from "./settings";
 import { todayBR } from "./stats";
 import type { PaymentFees } from "@/lib/pricing";
@@ -76,11 +77,12 @@ export async function adminSummary(): Promise<Summary> {
   const empty: PeriodSummary = { orders: 0, revenue: 0, ticket: 0, profit: 0, missingCost: false };
   if (!hasDatabase()) return { today: empty, week: empty, month: empty, pending: 0, toShip: 0, topProducts: [], lowStock: [] };
   const db = getDb();
-  const [all, items, costs, fees] = await Promise.all([
+  const [all, items, costs, fees, pending] = await Promise.all([
     db.select().from(orders),
     db.select().from(products),
     costMap(),
-    getSavedFees()
+    getSavedFees(),
+    adminCountOrders("pendente")
   ]);
   const today = todayBR();
   const back = (days: number) => { const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
@@ -109,7 +111,7 @@ export async function adminSummary(): Promise<Summary> {
     today: period(today),
     week: period(weekStart),
     month: period(monthStart),
-    pending: all.filter(o => o.status === "pendente").length,
+    pending,
     toShip: all.filter(o => o.status === "preparacao").length,
     topProducts: [...byProduct.values()].sort((a, b) => b.qty - a.qty).slice(0, 5),
     lowStock: lowStock(items)

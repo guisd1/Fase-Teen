@@ -69,7 +69,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <td>{o.deliveryMode === "pickup" ? "Retirada" : `${o.address?.city ?? ""}/${o.address?.state ?? ""}`}</td>
                   <td>
                     <span className={`admin-status status-${o.status}`}>{o.archived ? "Arquivado" : STATUS_LABELS[o.status]}</span>
-                    {o.paymentMethod !== "whatsapp" && <small className={paymentSummary(o).ok ? "admin-paid" : ""}>{o.paymentMethod === "pix" ? "Pix" : "Cartão"}: {o.archived ? "Expirado" : paymentSummary(o).label}</small>}
+                    {o.paymentMethod !== "whatsapp" && <small className={paymentSummary(o).ok ? "admin-paid" : ""}>{o.paymentMethod === "pix" ? "Pix" : "Cartão"}: {o.archived && o.paymentStatus !== "cancelled" ? "Expirado" : paymentSummary(o).label}</small>}
                   </td>
                 </tr>
               ))}
