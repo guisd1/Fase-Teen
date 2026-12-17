@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { notifySale, sendBuyerOrderLinks } from "@/lib/order-email";
@@ -81,9 +81,28 @@ export async function adminGetOrder(id: number): Promise<OrderRow | null> {
   return row ?? null;
 }
 
+// Ambos os provedores persistem o vencimento do Pix em UTC, no formato ISO.
+const expiredUnpaidOrder = () => sql<boolean>`
+  ${orders.status} = 'pendente' and ${orders.paidAt} is null
+  and ${orders.paymentMethod} <> 'whatsapp'
+  and (
+    coalesce(${orders.paymentStatus} = 'expired', false)
+    or (
+      ${orders.paymentMethod} = 'pix'
+      and coalesce(${orders.paymentStatus} in ('pending', 'aguardando'), true)
+      and coalesce(${orders.paymentData}->>'pixExpiresAt' <= ${new Date().toISOString()}, false)
+    )
+  )`;
+
+export async function adminListOrdersForPanel() {
+  if (!hasDatabase()) return [];
+  return getDb().select({ ...getTableColumns(orders), archived: expiredUnpaidOrder() })
+    .from(orders).orderBy(desc(orders.id));
+}
+
 export async function adminCountOrders(status: OrderStatus) {
   if (!hasDatabase()) return 0;
-  return getDb().$count(orders, eq(orders.status, status));
+  return getDb().$count(orders, and(eq(orders.status, status), sql`not (${expiredUnpaidOrder()})`));
 }
 
 /**

@@ -124,6 +124,7 @@
 .admin [hidden] { display: none !important; }
 
 /* Pedidos */
+.admin-badge-orders.admin-badge { background: #ffebad; color: #341d13; box-shadow: 0 0 0 1px #fff2c7; }
 .admin-badge { background: var(--primary); color: white; font-size: 11px; font-style: normal; font-weight: 800; border-radius: 99px; padding: 1px 7px; margin-left: 4px; }
 .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
 .admin-tabs a { padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); background: white; color: var(--ink); font-weight: 600; font-size: 13px; }

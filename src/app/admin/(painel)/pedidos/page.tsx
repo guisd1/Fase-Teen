@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adminListOrders } from "@/db/orders";
+import { adminListOrdersForPanel } from "@/db/orders";
 import { ORDER_STATUSES, STATUS_LABELS, isOrderStatus } from "@/lib/order-status";
 import { money, withRef } from "@/lib/format";
 import { paymentSummary } from "@/lib/payment-labels";
@@ -12,13 +12,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const query = await searchParams;
   const filter = isOrderStatus(query.status) ? query.status : null;
   const search = normalize(query.q?.trim() ?? "");
-  const all = await adminListOrders();
+  const all = await adminListOrdersForPanel();
+  const archived = query.status === "arquivados";
+  const archiveCount = all.filter(order => order.archived).length;
+  const active = all.filter(order => !order.archived);
   // Busca pelo número do pedido, nome ou telefone do cliente.
-  const orders = all.filter(o =>
+  const orders = (archived ? all.filter(order => order.archived) : active).filter(o =>
     (!filter || o.status === filter) &&
     (!search || o.code.includes(search) || normalize(o.customerName).includes(search) ||
       (search.replace(/\D/g, "") && o.customerPhone.replace(/\D/g, "").includes(search.replace(/\D/g, "")))));
-  const count = (s: (typeof ORDER_STATUSES)[number]) => all.filter(o => o.status === s).length;
+  const count = (s: (typeof ORDER_STATUSES)[number]) => active.filter(o => o.status === s).length;
 
   return (
     <>
@@ -31,23 +34,24 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       </div>
 
       <form className="admin-search" action="/admin/pedidos">
-        {filter && <input type="hidden" name="status" value={filter} />}
+        {(filter || archived) && <input type="hidden" name="status" value={archived ? "arquivados" : filter ?? ""} />}
         <input name="q" type="search" defaultValue={query.q ?? ""} placeholder="Buscar por nº do pedido, nome ou telefone" />
         <button className="btn btn-dark" type="submit">Buscar</button>
       </form>
 
       <div className="admin-tabs">
-        <Link className={!filter ? "active" : ""} href="/admin/pedidos">Todos <em>{all.length}</em></Link>
+        <Link className={!filter && !archived ? "active" : ""} href="/admin/pedidos">Todos <em>{active.length}</em></Link>
         {ORDER_STATUSES.map(s => (
           <Link key={s} className={filter === s ? "active" : ""} href={`/admin/pedidos?status=${s}`}>
             {STATUS_LABELS[s]} <em>{count(s)}</em>
           </Link>
         ))}
+        <Link className={archived ? "active" : ""} href="/admin/pedidos?status=arquivados">Arquivados <em>{archiveCount}</em></Link>
       </div>
 
       {orders.length === 0 ? (
         <div className="admin-empty">
-          <p>{search ? "Nenhum pedido encontrado nesta busca." : filter ? "Nenhum pedido com este status." :"Nenhum pedido ainda. Eles aparecem aqui quando um cliente finaliza a compra pelo site."}</p>
+          <p>{search ? "Nenhum pedido encontrado nesta busca." : archived ? "Nenhum pedido arquivado." : filter ? "Nenhum pedido com este status." :"Nenhum pedido ainda. Eles aparecem aqui quando um cliente finaliza a compra pelo site."}</p>
         </div>
       ) : (
         <div className="admin-table-wrap">
@@ -64,8 +68,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <td>{money(o.total)}</td>
                   <td>{o.deliveryMode === "pickup" ? "Retirada" : `${o.address?.city ?? ""}/${o.address?.state ?? ""}`}</td>
                   <td>
-                    <span className={`admin-status status-${o.status}`}>{STATUS_LABELS[o.status]}</span>
-                    {o.paymentMethod !== "whatsapp" && <small className={paymentSummary(o).ok ? "admin-paid" : ""}>{o.paymentMethod === "pix" ? "Pix" : "Cartão"}: {paymentSummary(o).label}</small>}
+                    <span className={`admin-status status-${o.status}`}>{o.archived ? "Arquivado" : STATUS_LABELS[o.status]}</span>
+                    {o.paymentMethod !== "whatsapp" && <small className={paymentSummary(o).ok ? "admin-paid" : ""}>{o.paymentMethod === "pix" ? "Pix" : "Cartão"}: {o.archived ? "Expirado" : paymentSummary(o).label}</small>}
                   </td>
                 </tr>
               ))}

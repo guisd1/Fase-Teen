@@ -29,7 +29,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <Link href="/admin/estoque">Estoque</Link>
           <Link href="/admin/inicio">Página inicial</Link>
           <Link href="/admin/integracoes">Integrações</Link>
-          <Link href="/admin/pedidos">Pedidos {pending > 0 && <em className="admin-badge">{pending}</em>}</Link>
+          <Link href="/admin/pedidos">Pedidos {pending > 0 && <em className="admin-badge admin-badge-orders">{pending}</em>}</Link>
           <Link href="/admin/carrinhos">Carrinhos abandonados</Link>
           <Link href="/admin/avise-me">Avise-me</Link>
           <Link href="/admin/cupons">Cupons</Link>
