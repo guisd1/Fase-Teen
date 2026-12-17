@@ -6,14 +6,14 @@ import type { NextConfig } from "next";
     painel dentro de uma moldura (golpe de "clickjacking").
   - nosniff: o navegador não "adivinha" o tipo de arquivo.
   - Referrer-Policy: outros sites só veem o domínio de onde a pessoa veio.
-  - Permissions-Policy: a loja não usa câmera, microfone nem localização.
+  - Permissions-Policy: a localização é permitida somente na própria loja.
 */
 const securityHeaders = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" }
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" }
 ];
 
 const nextConfig: NextConfig = {

@@ -930,3 +930,18 @@ button { color: inherit; }
 /* CPF no checkout */
 .field-hint { font-weight: 400; color: var(--muted); font-size: 11px; }
 .field-error { display: block; color: #b42318; font-size: 12px; margin-top: 4px; font-weight: 600; }
+
+.shipping-location-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  background: var(--cream);
+  text-align: center;
+  font-size: 13px;
+}
+.shipping-location-prompt p { margin: 0; }
+.shipping-location-prompt small { color: var(--muted); }
+.shipping-location-prompt small a { text-decoration: underline; }

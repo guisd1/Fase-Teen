@@ -8,6 +8,7 @@ import type { StoreConfig } from "@/stores/types";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { Footer, Logo } from "./Chrome";
 import CartDrawer from "./CartDrawer";
+import ShippingLocationPrompt from "./ShippingLocationPrompt";
 import FirstVisitCoupon from "./FirstVisitCoupon";
 import CheckoutModal from "./CheckoutModal";
 import { useCart, type Cart } from "./useCart";
@@ -83,13 +84,14 @@ function useLivePrices(serverProducts: Product[], promotions: Promotions) {
 }
 
 /** Cabeçalho, rodapé, carrinho e checkout, compartilhados por todas as páginas da loja. */
-export default function ShopShell({ store, products: serverProducts, onlinePayments, promotions, children }: {
+export default function ShopShell({ store, products: serverProducts, onlinePayments, promotions, shippingLocationEnabled, children }: {
   store: StoreConfig;
   products: Product[];
   /** Mercado Pago configurado: o checkout oferece Pix e cartão. */
   onlinePayments: boolean;
   /** Desconto no frete, cupom da newsletter e lançamento (painel → Promoções). */
   promotions: Promotions;
+  shippingLocationEnabled: boolean;
   children: ReactNode;
 }) {
   const t = store.texts;
@@ -189,6 +191,7 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
         </div>
       </header>
 
+      {shippingLocationEnabled && <ShippingLocationPrompt storeId={store.id} cart={cart} />}
       {children}
 
       <Footer store={store} />

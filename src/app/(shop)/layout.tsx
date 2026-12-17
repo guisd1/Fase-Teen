@@ -19,7 +19,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
   const [products, promotions] = await Promise.all([getProducts(), getPromotions()]);
   return (
     <>
-      <ShopShell store={store} products={products} onlinePayments={Boolean(provider)} promotions={promotions}>{children}</ShopShell>
+      <ShopShell store={store} products={products} onlinePayments={Boolean(provider)} promotions={promotions} shippingLocationEnabled={Boolean(process.env.GEOAPIFY_API_KEY?.trim())}>{children}</ShopShell>
       <Analytics />
     </>
   );
