@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getProduct, getProducts } from "@/db/products";
 import { getStore } from "@/stores";
+import { productSeoTitle } from "@/lib/product-seo";
 import ProductDetail from "@/components/ProductDetail";
 import { mainImage } from "@/lib/product-media";
 import { blobMode } from "@/lib/blob";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const store = getStore();
   const image = mainImage(product);
   return {
-    title: `${product.name} | ${store.name}`,
+    title: store.id === "fase-teen" ? productSeoTitle(product, store.name) : `${product.name} | ${store.name}`,
     description: product.description || store.meta.description,
     // Prévia bonita ao compartilhar o link no WhatsApp/Instagram.
     openGraph: { title: product.name, description: product.description, images: image ? [image] : [] }
