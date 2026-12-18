@@ -50,6 +50,18 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
   );
 
   useLayoutEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedSize = params.get("tamanho") ?? "";
+    const requestedColor = params.get("cor") ?? "";
+    if (!requestedSize && !requestedColor) return;
+    if (requestedColor && !initial.colors.includes(requestedColor)) return;
+    if (requestedSize && !initial.sizes.some(entry => entry.size === requestedSize)) return;
+    if (variantStock(initial, requestedSize, requestedColor) <= 0) return;
+    setColor(requestedColor);
+    setSize(requestedSize);
+  }, [initial]);
+
+  useLayoutEffect(() => {
     if (!window.matchMedia("(max-width: 760px), (pointer: coarse)").matches) return;
     const { hash } = window.location;
     if (hash && hash !== "#top") return;
