@@ -9,7 +9,7 @@ const faseTeen: StoreConfig = {
 
   meta: {
     title: "Fase Teen | Nova coleção de moda teen feminina",
-    description: "Fase Teen é moda teen feminina com qualidade de verdade: tecidos escolhidos a dedo, acabamento caprichado e peças que acompanham cada fase. Conheça a nova coleção."
+    description: "Conheça a nova coleção da Fase Teen: moda teen feminina com caimento pensado para meninas que estão criando o próprio estilo."
   },
 
   // Cores tiradas da marca oficial: roxo do nome, laranja do F, lilás do T e rosas do fundo.
