@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { StoreConfig } from "@/stores/types";
 import { whatsappUrl } from "@/lib/whatsapp";
 
@@ -13,7 +14,7 @@ export function Logo({ store, href, className = "", header = false }: { store: S
   );
 }
 
-export function Footer({ store }: { store: StoreConfig }) {
+export function Footer({ store, cookiePreferences }: { store: StoreConfig; cookiePreferences?: ReactNode }) {
   const { contact } = store;
   return (
     <footer className="footer">
@@ -37,6 +38,7 @@ export function Footer({ store }: { store: StoreConfig }) {
           {Object.entries(store.pages).map(([slug, page]) => (
             <a key={slug} href={`/institucional/${slug}`}>{page.title}</a>
           ))}
+          {cookiePreferences}
         </div>
       </div>
       <div className="footer-bottom">© {new Date().getFullYear()} {store.name}. Todos os direitos reservados.</div>

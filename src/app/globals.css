@@ -326,6 +326,21 @@ img { max-width: 100%; display: block; }
 .footer p { color:white; font-size: 13px; margin-top: 9px; }
 .footer h4 { color:white; margin-bottom: 11px; }
 .footer a { display:block; color:white; margin: 6px 0; font-size:13px; }
+.footer-cookie-preferences {
+  display: block;
+  border: 0;
+  padding: 0;
+  margin: 6px 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+.footer-cookie-preferences:hover { text-decoration: underline; }
+.footer .cookie-banner p { color: var(--ink); margin: 0; }
+.footer .cookie-banner a { display: inline; color: var(--primary-dark); margin: 0; }
 .footer-bottom { border-top: 1px solid rgba(255, 255, 255, .35); text-align:center; padding: 18px 22px; font-size: 11px; color:white; }
 
 .floating-whatsapp {

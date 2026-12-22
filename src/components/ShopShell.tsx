@@ -193,10 +193,9 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
       </header>
 
       {shippingLocationEnabled && <ShippingLocationPrompt storeId={store.id} cart={cart} />}
-      {store.id === "fase-teen" && <MetaPixel />}
       {children}
 
-      <Footer store={store} />
+      <Footer store={store} cookiePreferences={store.id === "fase-teen" ? <MetaPixel /> : undefined} />
 
       <a className="floating-whatsapp" href={whatsappUrl(store, whatsappText ?? t.whatsappGreeting)} target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><WhatsappIcon /></a>
 

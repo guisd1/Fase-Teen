@@ -73,7 +73,7 @@ export function MetaPixel() {
           <button type="button" className="btn btn-light small-btn" onClick={() => { setConsent("declined"); setEditing(false); }}>Recusar cookies</button>
         </aside>
       ) : choice && choice !== "unavailable" ? (
-        <button type="button" className="text-link" onClick={() => setEditing(true)}>Preferências de cookies</button>
+        <button type="button" className="footer-cookie-preferences" onClick={() => setEditing(true)}>Preferências de cookies</button>
       ) : null}
     </>
   );
