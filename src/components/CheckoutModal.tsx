@@ -8,6 +8,7 @@ import { cleanCep, formatCep, money, withRef } from "@/lib/format";
 import { hasWhatsapp, whatsappUrl } from "@/lib/whatsapp";
 import type { Address, Cart } from "./useCart";
 import { isPreorder, PREORDER_DAYS } from "@/lib/preorder";
+import { MetaPurchase } from "./MetaPixel";
 import PixPayment, { useOrderStatus, type PixData } from "./PixPayment";
 import { FIRST_VISIT_CODE } from "@/lib/coupon";
 import { orderSource } from "@/lib/traffic-source";
@@ -313,6 +314,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
             <p className="eyebrow">PEDIDO Nº {onlineOrder.code}</p>
             {pixStatus?.paid ? (
               <div className="pix-paid">
+                {store.id === "fase-teen" && <MetaPurchase code={onlineOrder.code} total={onlineOrder.total} />}
                 <h2>Pagamento aprovado!</h2>
                 <p>Obrigado! Seu pedido já está em preparação. A gente te avisa pelo WhatsApp a cada etapa.</p>
                 <a className="btn btn-dark full" href={`/pedido/${onlineOrder.token}`}>Acompanhar pedido</a>

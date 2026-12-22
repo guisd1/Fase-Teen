@@ -2,10 +2,8 @@
 
 import { formatCpf } from "@/lib/cpf";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 export default function OrderLookup() {
-  const router = useRouter();
   const [mode, setMode] = useState<"number" | "cpf">("number");
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
@@ -32,7 +30,7 @@ export default function OrderLookup() {
         return;
       }
       if (!res.ok || !data.url) { setError(data.error || "Não foi possível buscar o pedido."); return; }
-      router.push(data.url);
+      window.location.assign(data.url);
     } catch {
       setError("Sem conexão. Tente de novo.");
     } finally {

@@ -27,7 +27,13 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 31
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/medicao-meta", headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" }
+      ] }
+    ];
   },
   // Um endereço só: quem abre o domínio sem "www" vai para o com "www" (o login do
   // painel, os cookies e o Google passam a enxergar um site só).

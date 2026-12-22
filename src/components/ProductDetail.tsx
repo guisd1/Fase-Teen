@@ -14,6 +14,7 @@ import { Icon } from "./Icons";
 import RelatedProducts from "./RelatedProducts";
 import NotifyMe from "./NotifyMe";
 import PromoCountdown from "./PromoCountdown";
+import { trackMetaCart } from "./MetaPixel";
 import ProductShipping from "./ProductShipping";
 import SizeChartModal from "./SizeChartModal";
 import FavoriteButton from "./FavoriteButton";
@@ -215,7 +216,13 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
             className="btn btn-dark quick-buy"
             type="button"
             disabled={outOfStock}
-            onClick={() => { cart.addToCart({ id: product.id, size, color, qty: 1 }); track("cart", product.id); openCart(); }}
+            onClick={() => {
+              const line = cart.items.find(item => item.id === product.id && item.size === size && item.color === color);
+              if (store.id === "fase-teen" && (!line || cart.canIncrease(line))) trackMetaCart(product.id, product.price);
+              cart.addToCart({ id: product.id, size, color, qty: 1 });
+              track("cart", product.id);
+              openCart();
+            }}
           >
             {outOfStock ? "Esgotado" : "Adicionar ao carrinho"}
           </button>

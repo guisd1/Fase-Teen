@@ -9,6 +9,7 @@ import { whatsappUrl } from "@/lib/whatsapp";
 import { Footer, Logo } from "./Chrome";
 import CartDrawer from "./CartDrawer";
 import ShippingLocationPrompt from "./ShippingLocationPrompt";
+import { MetaPixel } from "./MetaPixel";
 import FirstVisitCoupon from "./FirstVisitCoupon";
 import CheckoutModal from "./CheckoutModal";
 import { useCart, type Cart } from "./useCart";
@@ -192,6 +193,7 @@ export default function ShopShell({ store, products: serverProducts, onlinePayme
       </header>
 
       {shippingLocationEnabled && <ShippingLocationPrompt storeId={store.id} cart={cart} />}
+      {store.id === "fase-teen" && <MetaPixel />}
       {children}
 
       <Footer store={store} />

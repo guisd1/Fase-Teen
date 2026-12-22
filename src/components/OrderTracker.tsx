@@ -5,6 +5,7 @@ import Link from "next/link";
 import { money } from "@/lib/format";
 import { trackingUrl } from "@/lib/order-messages";
 import { hasWhatsapp, whatsappUrl } from "@/lib/whatsapp";
+import { MetaPurchase } from "./MetaPixel";
 import PixPayment, { useOrderStatus, type PixData } from "./PixPayment";
 import { useShop } from "./ShopShell";
 
@@ -66,6 +67,7 @@ export default function OrderTracker({ token, order }: { token: string; order: T
   return (
     <main className="product-page order-page">
       <div className="order-card">
+        {paid && store.id === "fase-teen" && <MetaPurchase code={order.code} total={order.total} />}
         <p className="eyebrow">PEDIDO Nº {order.code}</p>
         {status === "cancelado" ? (
           <>
