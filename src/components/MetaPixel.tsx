@@ -70,7 +70,7 @@ export function MetaPixel() {
         <aside className="shipping-location-prompt cookie-banner" aria-label="Cookies de publicidade">
           <p>Utilizamos cookies essenciais para o funcionamento do site e, com a sua permissão, cookies de análise e publicidade para melhorar sua experiência. Saiba mais em nossa <a className="text-link" href="/institucional/privacidade">Política de Privacidade</a></p>
           <button type="button" className="btn btn-light small-btn" onClick={() => { setConsent("accepted"); setEditing(false); }}>Aceitar cookies</button>
-          <button type="button" className="text-link" onClick={() => { setConsent("declined"); setEditing(false); }}>Recusar cookies</button>
+          <button type="button" className="btn btn-light small-btn" onClick={() => { setConsent("declined"); setEditing(false); }}>Recusar cookies</button>
         </aside>
       ) : choice && choice !== "unavailable" ? (
         <button type="button" className="text-link" onClick={() => setEditing(true)}>Preferências de cookies</button>
