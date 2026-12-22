@@ -67,13 +67,13 @@ export function MetaPixel() {
     <>
       {choice === "accepted" && publicPage && <Script id="fase-teen-meta-pixel" strategy="afterInteractive" onReady={() => setReady(true)}>{pixelBootstrap}</Script>}
       {choice === "undecided" || editing ? (
-        <aside className="shipping-location-prompt" aria-label="Medição de anúncios">
-          <p>Você aceita a medição de anúncios do Facebook e Instagram?</p>
-          <button type="button" className="btn btn-light small-btn" onClick={() => { setConsent("accepted"); setEditing(false); }}>Aceitar</button>
-          <button type="button" className="text-link" onClick={() => { setConsent("declined"); setEditing(false); }}>Recusar</button>
+        <aside className="shipping-location-prompt" aria-label="Cookies de publicidade">
+          <p>Usamos cookies de publicidade para medir nossos anúncios no Facebook e no Instagram.</p>
+          <button type="button" className="btn btn-light small-btn" onClick={() => { setConsent("accepted"); setEditing(false); }}>Aceitar cookies</button>
+          <button type="button" className="text-link" onClick={() => { setConsent("declined"); setEditing(false); }}>Recusar cookies</button>
         </aside>
       ) : choice && choice !== "unavailable" ? (
-        <button type="button" className="text-link" onClick={() => setEditing(true)}>Preferências de anúncios</button>
+        <button type="button" className="text-link" onClick={() => setEditing(true)}>Preferências de cookies</button>
       ) : null}
     </>
   );
