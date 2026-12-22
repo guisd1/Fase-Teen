@@ -945,3 +945,15 @@ button { color: inherit; }
 .shipping-location-prompt p { margin: 0; }
 .shipping-location-prompt small { color: var(--muted); }
 .shipping-location-prompt small a { text-decoration: underline; }
+
+.cookie-banner {
+  position: fixed;
+  z-index: 29;
+  inset-inline-start: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(620px, calc(100% - 96px));
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+}

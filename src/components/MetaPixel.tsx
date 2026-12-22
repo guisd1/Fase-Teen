@@ -67,7 +67,7 @@ export function MetaPixel() {
     <>
       {choice === "accepted" && publicPage && <Script id="fase-teen-meta-pixel" strategy="afterInteractive" onReady={() => setReady(true)}>{pixelBootstrap}</Script>}
       {choice === "undecided" || editing ? (
-        <aside className="shipping-location-prompt" aria-label="Cookies de publicidade">
+        <aside className="shipping-location-prompt cookie-banner" aria-label="Cookies de publicidade">
           <p>Usamos cookies de publicidade para medir nossos anúncios no Facebook e no Instagram.</p>
           <button type="button" className="btn btn-light small-btn" onClick={() => { setConsent("accepted"); setEditing(false); }}>Aceitar cookies</button>
           <button type="button" className="text-link" onClick={() => { setConsent("declined"); setEditing(false); }}>Recusar cookies</button>
