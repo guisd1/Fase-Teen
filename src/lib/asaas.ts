@@ -62,14 +62,13 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
   const api = sandbox ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
   const previewHost = sandbox && process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_URL : undefined;
   const returnUrl = new URL("/pedido/" + token, previewHost ? `https://${previewHost}` : siteUrl).href;
-  const customerData = customer.address ? await checkoutCustomerData(customer) : undefined;
-  const registeredCustomer = !customer.address && customer.document
-    ? await getOrCreateAsaasCustomer({ name: customer.name, email: customer.email, document: customer.document, phone: customer.phone })
-    : undefined;
+  // Na retirada, um cadastro encontrado pelo CPF pode ter telefone ou endereço
+  // incompleto. Prefira os dados da compra e deixe o Asaas coletar o restante.
+  const customerData = await checkoutCustomerData(customer);
   const card = method === "card";
   const installmentCount = card ? asaasCardInstallments(total) : 1;
   const installments = installmentCount > 1;
-  const sendCheckout = (data?: Awaited<ReturnType<typeof checkoutCustomerData>>, customerId?: string) => fetch(api + "/v3/checkouts", {
+  const sendCheckout = (data?: Awaited<ReturnType<typeof checkoutCustomerData>>) => fetch(api + "/v3/checkouts", {
     method: "POST",
     cache: "no-store",
     signal: AbortSignal.timeout(12_000),
@@ -85,15 +84,14 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
       minutesToExpire: CHECKOUT_MINUTES,
       externalReference: code,
       customerData: data,
-      customer: customerId,
       callback: { successUrl: returnUrl, cancelUrl: returnUrl, expiredUrl: returnUrl },
       items: [{ name: "Pedido " + code + " - Fase Teen", description: "Total do pedido", quantity: 1, value: total }]
     })
   });
-  let response = await sendCheckout(customerData, registeredCustomer);
+  let response = await sendCheckout(customerData);
   let failure = response.ok ? null : await response.json().catch(() => null);
   // O Asaas pode rejeitar um campo opcional em algumas contas. Só tentamos de novo após uma recusa explícita.
-  if (customerData && response.status === 400 && failure?.errors?.[0]?.code === "invalid_object") {
+  if (response.status === 400 && failure?.errors?.[0]?.code === "invalid_object") {
     response = await sendCheckout();
     failure = response.ok ? null : await response.json().catch(() => null);
   }
