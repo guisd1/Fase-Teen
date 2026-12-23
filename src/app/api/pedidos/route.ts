@@ -161,18 +161,19 @@ export async function POST(request: Request) {
 
   // Cupom: conferido de novo aqui (pode ter expirado desde que foi aplicado no carrinho).
   const asaasPix = provider === "asaas" && paymentMethod === "pix";
-  const customerDocument = !pickup || usesAsaas ? cleanCpf(body?.customer?.document) : null;
-  if (usesAsaas && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para continuar com o pagamento." });
-  if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
   const requestedCode = normalizeCode(body?.couponCode);
   const firstVisit = isFirstVisitCode(requestedCode, promos.firstVisitCouponCode);
+  const customerDocument = !pickup || usesAsaas || firstVisit ? cleanCpf(body?.customer?.document) : null;
+  if (firstVisit && !isValidCpf(customerDocument)) return reply(409, { couponChanged: true, error: "Informe um CPF válido para usar o cupom." });
+  if (usesAsaas && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para continuar com o pagamento." });
+  if (!pickup && !isValidCpf(customerDocument)) return reply(400, { error: "Informe um CPF válido para a etiqueta de envio." });
   if (body?.firstVisitCoupon === true && !firstVisit) {
     return reply(409, { couponChanged: true, error: "O código do cupom de primeira visita mudou. Remova o cupom no carrinho para continuar." });
   }
   let coupon: Awaited<ReturnType<typeof checkCoupon | typeof checkFirstVisitCoupon>> | null = null;
   let couponError: string | null = null;
   if (body?.couponCode) {
-    coupon = firstVisit ? await checkFirstVisitCoupon(request, requestedCode, promos) : await checkCoupon(requestedCode, subtotal);
+    coupon = firstVisit ? checkFirstVisitCoupon(requestedCode, promos) : await checkCoupon(requestedCode, subtotal);
     if ("error" in coupon) couponError = coupon.error;
   }
   // Pagando online, não cobra um valor diferente do que o cliente viu no carrinho.
@@ -185,7 +186,7 @@ export async function POST(request: Request) {
   let releaseFirstVisit: (() => Promise<void>) | null = null;
   if (coupon && "coupon" in coupon) {
     const redeemed = firstVisit
-      ? Boolean(releaseFirstVisit = await reserveFirstVisitCoupon(request, customerPhone, customerEmail, customerDocument))
+      ? Boolean(releaseFirstVisit = await reserveFirstVisitCoupon(customerDocument))
       : "id" in coupon.coupon && typeof coupon.coupon.id === "number" && await redeemCoupon(coupon.coupon.id);
     if (redeemed) {
       // O mínimo do cupom já foi conferido com o preço cheio; o desconto vale sobre o que o cliente paga nos produtos.
@@ -193,7 +194,7 @@ export async function POST(request: Request) {
       qualifyingDiscount = couponDiscount(coupon.coupon, subtotal);
       couponCode = coupon.coupon.code;
     } else {
-      couponError = firstVisit ? "Este cupom já foi usado ou o WhatsApp informado é inválido." : "Este cupom já atingiu o limite de usos.";
+      couponError = firstVisit ? "Este cupom já foi usado com este CPF." : "Este cupom já atingiu o limite de usos.";
       if (online || firstVisit) return reply(409, { couponChanged: true, error: `Cupom não aplicado: ${couponError} Confira seus dados ou remova o cupom no carrinho.` });
     }
   }

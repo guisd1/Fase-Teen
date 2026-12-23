@@ -70,7 +70,7 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
               <input name="firstVisitValue" inputMode="decimal" defaultValue={String(promo.firstVisitCoupon?.value ?? "").replace(".", ",")} />
             </label>
           </div>
-          <p className="admin-hint">A oferta aparece uma vez por navegador e IP. O cupom {promo.firstVisitCouponCode} vale uma vez por IP e por cliente.</p>
+          <p className="admin-hint">A oferta aparece uma vez por navegador. O cupom {promo.firstVisitCouponCode} vale uma vez por CPF.</p>
         </section>
 
         <section className="admin-card">

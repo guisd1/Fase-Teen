@@ -18,7 +18,6 @@ interface FormData {
   name: string;
   phone: string;
   email: string;
-  /** CPF, pedido só na entrega (o Melhor Envio exige para a etiqueta). */
   cpf: string;
   cep: string;
   address: string;
@@ -180,7 +179,8 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
   const [registered, setRegistered] = useState<{ key: string; order: Registered | null; url: string } | null>(null);
   const delivery = cart.deliveryMode === "delivery";
   const usesAsaas = Boolean(store.commerce.asaasPixInline && method !== "whatsapp");
-  const requiresCpf = delivery || usesAsaas;
+  const firstVisit = cart.coupon?.firstVisit || cart.coupon?.code === FIRST_VISIT_CODE;
+  const requiresCpf = delivery || usesAsaas || firstVisit;
   // Mudar qualquer dado depois de registrar pede um novo registro (e uma nova mensagem).
   const orderKey = JSON.stringify([form, cart.items.map(x => [x.id, x.size, x.color, x.qty]), cart.deliveryMode, cart.selectedShipping?.id, cart.coupon?.code, cart.gift?.productId, cart.hasPreorder]);
   const ready = registered?.key === orderKey ? registered : null;
@@ -243,7 +243,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
       return;
     }
     if (requiresCpf && !isValidCpf(form.cpf)) {
-      setNote(delivery ? "Confira o CPF: ele é necessário para a etiqueta de envio." : "Informe um CPF válido para continuar com o pagamento.");
+      setNote(firstVisit ? "Informe um CPF válido para usar o cupom." : delivery ? "Confira o CPF: ele é necessário para a etiqueta de envio." : "Informe um CPF válido para continuar com o pagamento.");
       return;
     }
     if (sending) return;
@@ -294,7 +294,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
       setNote("Não foi possível confirmar o brinde agora. Tente novamente.");
       return;
     }
-    if (!registered && (cart.coupon?.firstVisit || cart.coupon?.code === FIRST_VISIT_CODE)) {
+    if (!registered && firstVisit) {
       setSending(false);
       setNote("Não foi possível confirmar o cupom agora. Tente novamente ou remova o cupom no carrinho.");
       return;
@@ -358,7 +358,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
           </label>
 
           {requiresCpf && (
-            <label>CPF <small className="field-hint">{delivery ? "para a etiqueta de envio" : "para identificar o pagamento"}</small>
+            <label>CPF <small className="field-hint">{firstVisit ? "uso do cupom limitado a um por CPF" : delivery ? "para a etiqueta de envio" : "para identificar o pagamento"}</small>
               <input
                 name="cpf" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00"
                 value={formatCpf(form.cpf)}

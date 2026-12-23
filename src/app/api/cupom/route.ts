@@ -13,11 +13,11 @@ export async function POST(request: Request) {
   // Dificulta ficar testando códigos no chute.
   if (await rateLimited(request, "coupon", 20, 10 * 60)) return reply(429, { error: "Muitas tentativas. Tente de novo em alguns minutos." });
   const body = await request.json().catch(() => null);
-  if (body?.firstVisitOffer === true) return reply(200, await showFirstVisitOffer(request));
+  if (body?.firstVisitOffer === true) return reply(200, await showFirstVisitOffer());
   const code = normalizeCode(body?.code);
   const promos = await getPromotions();
   const result = isFirstVisitCode(code, promos.firstVisitCouponCode)
-    ? await checkFirstVisitCoupon(request, code, promos)
+    ? checkFirstVisitCoupon(code, promos)
     : await checkCoupon(body?.code, Number(body?.subtotal) || 0);
   if ("error" in result) return reply(400, { error: result.error });
   const { code: validCode, type, value, minSubtotal, firstVisit } = result.coupon;

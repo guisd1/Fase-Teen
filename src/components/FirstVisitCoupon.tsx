@@ -19,7 +19,7 @@ export default function FirstVisitCoupon({ storeId, onApply, onApplied, couponSt
     const timer = window.setTimeout(async () => {
       try {
         if (localStorage.getItem(key)) return;
-      } catch { /* O servidor também confere o IP. */ }
+      } catch { /* Sem armazenamento local. */ }
       try {
         const response = await fetch("/api/cupom", {
           method: "POST",
@@ -47,7 +47,7 @@ export default function FirstVisitCoupon({ storeId, onApply, onApplied, couponSt
       <h2 id="first-visit-title">Cupom de primeira visita</h2>
       <div className="welcome-coupon">
         <strong>{couponLabel(offer)}</strong>
-        <small>{offer.code} · uso único</small>
+        <small>{offer.code} · um uso por CPF</small>
       </div>
       <button type="button" className="btn btn-dark" disabled={applying} onClick={async () => {
         setApplying(true);
