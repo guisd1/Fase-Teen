@@ -4,6 +4,9 @@ import { withFee } from "@/lib/pricing";
 import { cleanCep } from "@/lib/format";
 import { ME_URL, getAccessToken, getUserAgent } from "@/lib/melhor-envio";
 import type { ShippingOption } from "@/lib/shipping";
+import { getStore } from "@/stores";
+
+const JT_STANDARD = "33";
 
 /** Erro com o status HTTP que a rota de frete deve devolver. */
 export class QuoteError extends Error {
@@ -103,7 +106,13 @@ async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: u
     products: payloadProducts,
     options: { receipt: false, own_hand: false }
   };
-  if (services) payload.services = services;
+  const includeJT = getStore().id === "fase-teen";
+  // Sem filtro, o Melhor Envio já consulta todas as transportadoras.
+  if (services) {
+    const ids = new Set(services.split(",").map(id => id.trim()).filter(Boolean));
+    if (includeJT) ids.add(JT_STANDARD);
+    payload.services = [...ids].join(",");
+  }
 
   let token: string;
   try {
@@ -130,6 +139,15 @@ async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: u
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new QuoteError(502, data?.message || data?.error || "O Melhor Envio recusou a cotação.");
+  if (includeJT) {
+    const quotes = quoteList(data);
+    const jt = quotes.find(q => String(q.id ?? q.service_id ?? q.service?.id) === JT_STANDARD);
+    if (!jt || jt.error || jt.status === "unavailable") {
+      console.info("J&T Express:", jt ? unavailableReasons([jt])[0] : "Serviço 33 ausente na cotação");
+    } else {
+      jt.company = { ...jt.company, name: "J&T Express" };
+    }
+  }
   return { data, payload, destination };
 }
 
