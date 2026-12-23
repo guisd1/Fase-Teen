@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
-import { applyPayment, closeAsaasCheckout, getOrderByAsaasCheckout } from "@/db/orders";
-import { approvedAsaasPix, validAsaasWebhook } from "@/lib/asaas";
+import { applyPayment, flagPaymentIssue, closeAsaasCheckout, getOrderByAsaasCheckout } from "@/db/orders";
+import { approvedAsaasPix, asaasCardCharges, validAsaasWebhook } from "@/lib/asaas";
 import { reconcileAsaasOrder } from "@/lib/asaas-reconciliation";
 import { getStore } from "@/stores";
 
@@ -11,6 +11,26 @@ export async function POST(request: Request) {
 
   const payload = await request.json().catch(() => null);
   const event = payload?.event;
+  if (["PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED",
+      "PAYMENT_CHARGEBACK_DISPUTE", "PAYMENT_AWAITING_CHARGEBACK_REVERSAL", "PAYMENT_DELETED"].includes(event)) {
+    const p = payload.payment;
+    const pix = p?.billingType === "PIX";
+    const key = pix ? p.id : p?.checkoutSession;
+    const order = typeof key === "string" && key ? await getOrderByAsaasCheckout(key) : null;
+    if (!order || Boolean(order.paymentData?.asaasPix) !== pix) return new Response(null, { status: 200 });
+    if (event === "PAYMENT_DELETED") {
+      if (pix) await closeAsaasCheckout(order.id, "cancelled");
+    } else if (event === "PAYMENT_REFUNDED") {
+      const charges = pix ? [p] : await asaasCardCharges(key);
+      const full = charges.every(c => c.status === "REFUNDED") &&
+        charges.reduce((sum, c) => sum + Math.round(c.value * 100), 0) === Math.round(order.total * 100);
+      await flagPaymentIssue(order, full ? "refunded" : "partial_refund");
+    } else {
+      await flagPaymentIssue(order, event === "PAYMENT_PARTIALLY_REFUNDED" ? "partial_refund" : "charged_back");
+    }
+    revalidatePath("/", "layout");
+    return new Response(null, { status: 200 });
+  }
   if (event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED") {
     const payment = payload?.payment;
     if (typeof payment?.id !== "string" || !payment.id) return new Response(null, { status: 400 });
@@ -35,6 +55,7 @@ export async function POST(request: Request) {
   const order = await getOrderByAsaasCheckout(checkout.id);
   if (!order || order.paidAt || order.paymentData?.asaasPix) return new Response(null, { status: 200 });
   if (event !== "CHECKOUT_PAID") {
+    revalidatePath("/", "layout");
     await closeAsaasCheckout(order.id, event === "CHECKOUT_EXPIRED" ? "expired" : "cancelled");
     return new Response(null, { status: 200 });
   }

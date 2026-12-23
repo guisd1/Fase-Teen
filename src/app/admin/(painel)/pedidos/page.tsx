@@ -29,7 +29,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <div className="admin-head">
         <div>
           <h1>Pedidos</h1>
-          <p>Registrados quando o cliente envia o pedido pelo WhatsApp. O estoque é baixado ao confirmar o pedido.</p>
+          <p>Pix e cartão pelo Asaas reservam estoque durante o pagamento. Pelo WhatsApp, a baixa ocorre na confirmação.</p>
         </div>
         <a className="btn btn-light" href="/admin/exportar/pedidos">Baixar planilha (Excel)</a>
       </div>

@@ -116,6 +116,13 @@ export interface OrderAddress {
 export type PaymentMethod = "whatsapp" | "pix" | "card";
 
 export interface OrderPaymentData {
+  sandbox?: boolean;
+  attempt?: string;
+  reservedUntil?: string;
+  couponId?: number;
+  firstVisitKey?: string;
+  stockConflict?: boolean;
+  pendingMail?: ("store" | "buyer")[];
   /** Pix: código "copia e cola". */
   pixCode?: string;
   /** Pix: imagem do QR Code em base64 (PNG). */

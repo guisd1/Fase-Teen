@@ -360,7 +360,7 @@ export async function deleteSelectedOrders(selection: OrderSelection[]) {
   }
   const deleted = await adminDeleteOrders(selection);
   refreshSite();
-  return deleted ? {} : { error: "Um pedido mudou ou foi removido. Nenhum pedido foi excluído neste lote. Confira a lista novamente." };
+  return deleted ? {} : { error: "Há um pagamento em aberto ou um pedido mudou ou foi removido. Nenhum pedido foi excluído neste lote. Confira a lista novamente." };
 }
 
 // ---- Avaliações ----

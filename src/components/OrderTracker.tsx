@@ -49,9 +49,10 @@ function StatusSteps({ status, pickup }: { status: string; pickup: boolean }) {
 
 export default function OrderTracker({ token, order }: { token: string; order: TrackedOrder }) {
   const { store, cart } = useShop();
+  const issue = ["refunded", "partial_refund", "charged_back"].includes(order.paymentStatus ?? "");
   const online = order.paymentMethod !== "whatsapp";
-  const live = useOrderStatus(token, online && !order.paid);
-  const paid = order.paid || Boolean(live?.paid);
+  const live = useOrderStatus(token, online && !order.paid && !issue);
+  const paid = !issue && (order.paid || Boolean(live?.paid));
   const status = live?.status ?? order.status;
   const paymentStatus = live?.paymentStatus ?? order.paymentStatus;
   const closed = paymentStatus === "expired" || paymentStatus === "cancelled";
@@ -69,7 +70,7 @@ export default function OrderTracker({ token, order }: { token: string; order: T
       <div className="order-card">
         {paid && store.id === "fase-teen" && <MetaPurchase code={order.code} total={order.total} />}
         <p className="eyebrow">PEDIDO Nº {order.code}</p>
-        {status === "cancelado" ? (
+        {issue ? <h1>{paymentStatus === "refunded" ? "Pagamento estornado" : "Pagamento em revisão"}</h1> : closed ? <h1>Prazo para pagamento encerrado</h1> : status === "cancelado" ? (
           <>
             <h1>Pedido cancelado</h1>
             <p className="order-lead">Este pedido foi cancelado. Se tiver alguma dúvida, fale com a gente pelo WhatsApp.</p>

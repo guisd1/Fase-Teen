@@ -140,7 +140,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
     ? discountedFreight(selectedShipping.price, shippingDiscountPercent) : null;
   const total = subtotal - discount + (freight ?? 0);
   // Total pagando no Pix: produtos pelo preço do Pix; o cupom vale sobre esse valor (como no servidor).
-  const pixSubtotal = items.reduce((s, x) => s + x.product.pixPrice * x.qty, 0);
+  const pixSubtotal = Math.round(items.reduce((s, x) => s + x.product.pixPrice * x.qty, 0) * 100) / 100;
   const gift = orderGift(gifts, pixSubtotal, products, items.map(i => ({ ...i, productId: i.id })));
   const giftId = gift?.productId ?? null;
   useEffect(() => {
@@ -235,6 +235,7 @@ export function useCart(storeId: string, products: Product[], shippingDiscount: 
 
   /** Esvazia o carrinho depois de um pedido pago. */
   const clearCart = () => {
+    try { sessionStorage.removeItem("checkout-attempt"); } catch { /* Sem armazenamento */ }
     setCart([]);
     setCoupon(null);
     resetShipping();

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { adminGetOrder } from "@/db/orders";
+import { adminGetOrder, isOpenPayment } from "@/db/orders";
 import { getStore } from "@/stores";
 import { formatCep, money } from "@/lib/format";
 import { STATUS_LABELS } from "@/lib/order-status";
@@ -37,14 +37,16 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {" • "}<span className={`admin-status status-${order.status}`}>{STATUS_LABELS[order.status]}</span>
           </p>
         </div>
-        <DeleteButton
+        {!isOpenPayment(order) && <DeleteButton
           action={deleteOrder.bind(null, order.id)}
           label="Excluir pedido"
           warning={order.stockApplied ? "Excluir? O estoque deste pedido volta para os produtos." : "Excluir este pedido de vez?"}
-        />
+        />}
       </div>
 
-      <OrderStatusPanel id={order.id} status={order.status} notifyUrl={notifyUrl} />
+      {order.paymentData?.stockConflict && <p role="alert">Pagamento recebido sem estoque disponível. Confira o pedido antes de enviar.</p>}
+      {order.paymentData?.pendingMail?.length ? <p>Confirmação por e-mail pendente.</p> : null}
+      {isOpenPayment(order) ? <p>Pagamento em aberto. {order.paymentData?.reservedUntil && "Estoque reservado até a confirmação ou encerramento da cobrança."}</p> : <OrderStatusPanel id={order.id} status={order.status} notifyUrl={notifyUrl} />}
 
       <section className="admin-card">
         <h2>Itens</h2>

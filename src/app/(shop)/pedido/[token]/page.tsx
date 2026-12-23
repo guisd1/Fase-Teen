@@ -32,7 +32,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         total: order.total,
         pickup: order.deliveryMode === "pickup",
         trackingCode: order.trackingCode,
-        pix: order.paymentMethod === "pix" && order.paymentData?.pixCode ? order.paymentData ?? null : null,
+        pix: order.paymentMethod === "pix" && order.paymentData?.pixCode ? { pixCode: order.paymentData.pixCode, pixQrBase64: order.paymentData.pixQrBase64, pixExpiresAt: order.paymentData.pixExpiresAt } : null,
         checkoutUrl: order.paymentMethod === "card" || order.paymentData?.provider === "asaas" ? order.paymentData?.checkoutUrl ?? null : null
       }}
     />

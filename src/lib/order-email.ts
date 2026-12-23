@@ -64,11 +64,13 @@ export async function notifySale(order: OrderRow, reason: "whatsapp" | "paid") {
   try {
     const cfg = await getOrderEmailSettings();
     if (!cfg?.to) return;
-    const headline = reason === "paid" ? `Venda paga: ${money(order.total)}` : `Pedido novo pelo WhatsApp: ${money(order.total)}`;
+    const headline = order.paymentData?.stockConflict ? "Pagamento recebido • conferir estoque antes de enviar" :
+      reason === "paid" ? `Venda paga: ${money(order.total)}` : `Pedido novo pelo WhatsApp: ${money(order.total)}`;
     await sendBrevo(cfg.to, cfg.from || cfg.to, `${headline} • pedido nº ${order.code}`, orderHtml(order, headline));
   } catch (error) {
     console.error("Aviso de venda por e-mail:", error);
     await saveOrderEmailError(error instanceof Error ? error.message : String(error)).catch(() => {});
+    return false;
   }
 }
 
@@ -90,6 +92,7 @@ export async function sendBuyerOrderLinks(to: string, orders: Pick<OrderRow, "co
       ${payment ? `<p>Pagamento: <strong>${esc(payment)}</strong></p>` : ""}<p>Confira a entrega e o rastreio pelos links abaixo.</p><ul>${links}</ul></div>`);
   } catch {
     console.error("Falha ao enviar acompanhamento de pedido ao comprador.");
+    return false;
   }
 }
 

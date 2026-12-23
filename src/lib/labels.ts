@@ -1,3 +1,4 @@
+import { isPaymentIssue } from "./payment-labels";
 /*
   Etiquetas do Melhor Envio pelo painel:
     cotação (com as caixas) → carrinho do Melhor Envio → compra com o saldo da
@@ -79,6 +80,8 @@ function checkSender(s: LabelSender | null): LabelSender {
  */
 export async function buyLabel(orderId: number, serviceId: string, document?: string) {
   let order = await loadOrder(orderId);
+  if (isPaymentIssue(order.paymentStatus) || order.paymentData?.stockConflict ||
+      (order.paymentMethod !== "whatsapp" && !order.paidAt)) throw new Error("Confira o pagamento e o estoque antes de gerar a etiqueta.");
   let label = order.label && order.label.status !== "canceled" ? order.label : null;
   const wasPaid = label?.status === "paid";
 

@@ -3,5 +3,10 @@
   "framework": "nextjs",
   "buildCommand": "next build",
   "installCommand": "npm install",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "functions": {
+    "src/app/api/queues/payments/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "order-payments" }]
+    }
+  }
 }

@@ -198,17 +198,10 @@ export function approvedAsaasPix(payment: { billingType?: string; status?: strin
     Math.round(payment.value * 100) === Math.round(total * 100);
 }
 
-export async function confirmedAsaasCardTotal(checkoutId: string, orderTotal: number) {
+export async function asaasCardCharges(checkoutId: string) {
   const result = await asaasPaymentRequest(`/payments?checkoutSession=${encodeURIComponent(checkoutId)}&limit=25`);
-  if (result.hasMore || !Array.isArray(result.data) || !result.data.length) return null;
-  let cents = 0;
-  for (const payment of result.data) {
-    if (payment?.billingType !== "CREDIT_CARD" ||
-        (payment.status !== "CONFIRMED" && payment.status !== "RECEIVED") ||
-        typeof payment.value !== "number" || !Number.isFinite(payment.value) || payment.value <= 0) return null;
-    cents += Math.round(payment.value * 100);
-  }
-  return cents === Math.round(orderTotal * 100) ? cents / 100 : null;
+  if (result.hasMore || !Array.isArray(result.data)) throw new Error("Consulta incompleta do cartão.");
+  return result.data as { status: string; value: number; billingType: string; checkoutSession?: string }[];
 }
 
 export function getAsaasPix(paymentId: string) {

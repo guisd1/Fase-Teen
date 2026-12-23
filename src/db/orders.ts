@@ -5,7 +5,11 @@ import { drizzle } from "drizzle-orm/neon-serverless";
 import { notifySale, sendBuyerOrderLinks } from "@/lib/order-email";
 import { notifyOrderPush } from "@/lib/push";
 import { getDb, hasDatabase } from "./client";
-import { orders, products, type NewOrderRow, type OrderRow } from "./schema";
+import { coupons, settings, orders, products, type NewOrderRow, type OrderRow } from "./schema";
+import { stockProblem } from "@/lib/stock-check";
+import { markCartRecovered } from "./recovery";
+import { schedulePaymentCheck } from "@/lib/payment-jobs";
+import { isPaymentIssue } from "@/lib/payment-labels";
 
 const createOrderDb = (pool: Pool) => drizzle(pool);
 type OrderTransaction = Parameters<Parameters<ReturnType<typeof createOrderDb>["transaction"]>[0]>[0];
@@ -32,6 +36,40 @@ const holdsStock = (status: OrderStatus) => status !== "pendente" && status !== 
 
 const randomCode = () => String(randomInt(100000, 1000000));
 
+export class CheckoutConflict extends Error {
+  constructor(message: string, readonly field: "stockChanged" | "couponChanged" | "inProgress") {
+    super(message);
+  }
+}
+
+export function isOpenPayment(order: OrderRow) {
+  return order.paymentMethod !== "whatsapp" && !order.paidAt && !isPaymentIssue(order.paymentStatus) &&
+    !["expired", "cancelled", "rejected"].includes(order.paymentStatus ?? "");
+}
+
+export async function findAttempt(attempt: string) {
+  const [order] = await getDb().select().from(orders)
+    .where(sql`${orders.paymentData}->>'attempt' = ${attempt}`).orderBy(desc(orders.id)).limit(1);
+  return order;
+}
+
+async function reserveCheckout(tx: OrderTransaction, row: OrderRow) {
+  const data = row.paymentData!;
+  if (data.firstVisitKey) {
+    const [claim] = await tx.insert(settings).values({ key: data.firstVisitKey, value: row.id })
+      .onConflictDoNothing().returning({ key: settings.key });
+    if (!claim) throw new CheckoutConflict("Este CPF já usou o cupom ou tem um pedido em aberto com ele.", "couponChanged");
+  }
+  if (data.couponId) {
+    const [claim] = await tx.update(coupons).set({ uses: sql`${coupons.uses} + 1` })
+      .where(and(eq(coupons.id, data.couponId), eq(coupons.active, true),
+        sql`(${coupons.maxUses} is null or ${coupons.uses} < ${coupons.maxUses})`))
+      .returning({ id: coupons.id });
+    if (!claim) throw new CheckoutConflict("O cupom não está mais disponível.", "couponChanged");
+  }
+  await moveStock(tx, row, -1);
+}
+
 const isUniqueViolation = (error: unknown) => {
   const e = error as { code?: string; cause?: { code?: string } };
   return (e?.cause?.code ?? e?.code) === "23505";
@@ -41,7 +79,20 @@ const isUniqueViolation = (error: unknown) => {
 export async function createOrder(data: Omit<NewOrderRow, "code" | "publicToken">) {
   for (let attempt = 0; ; attempt++) {
     try {
-      const [row] = await getDb().insert(orders).values({ ...data, code: randomCode(), publicToken: randomBytes(16).toString("hex") })
+      const values = { ...data, code: randomCode(), publicToken: randomBytes(16).toString("hex") };
+      const attemptKey = data.paymentData?.attempt;
+      if (attemptKey) {
+        return await withOrderTransaction(async tx => {
+          await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${attemptKey}, 0))`);
+          const [existing] = await tx.select().from(orders)
+            .where(sql`${orders.paymentData}->>'attempt' = ${attemptKey}`).limit(1);
+          if (existing) throw new CheckoutConflict("Já recebemos este pedido. Consulte Meu pedido antes de tentar novamente.", "inProgress");
+          const [row] = await tx.insert(orders).values({ ...values, stockApplied: true }).returning();
+          await reserveCheckout(tx, row);
+          return { id: row.id, code: row.code, publicToken: row.publicToken };
+        });
+      }
+      const [row] = await getDb().insert(orders).values(values)
         .returning({ id: orders.id, code: orders.code, publicToken: orders.publicToken });
       return row;
     } catch (error) {
@@ -61,6 +112,7 @@ export async function listPendingAsaasOrders(cursor: number | null) {
   return getDb().select().from(orders).where(and(
     isNull(orders.paidAt),
     isNotNull(orders.paymentId),
+    sql`coalesce(${orders.paymentStatus}, '') not in ('expired','cancelled','refunded','charged_back')`,
     sql`${orders.paymentData}->>'provider' = 'asaas'`,
     sql`(${orders.paymentMethod} = 'card' or ${orders.paymentData}->>'asaasPix' = 'true')`,
     cursor === null ? undefined : lt(orders.id, cursor)
@@ -89,6 +141,7 @@ const expiredUnpaidOrder = () => sql<boolean>`
     coalesce(${orders.paymentStatus} in ('expired', 'cancelled'), false)
     or (
       ${orders.paymentMethod} = 'pix'
+      and ${orders.paymentData}->>'reservedUntil' is null
       and coalesce(${orders.paymentStatus} in ('pending', 'aguardando'), true)
       and coalesce(${orders.paymentData}->>'pixExpiresAt' <= ${new Date().toISOString()}, false)
     )
@@ -105,16 +158,19 @@ export async function adminCountOrders(status: OrderStatus) {
   return getDb().$count(orders, and(eq(orders.status, status), sql`not (${expiredUnpaidOrder()})`));
 }
 
-/**
- * Soma (sign = 1) ou desconta (sign = -1) as quantidades do pedido no estoque
- * de cada tamanho. O estoque pode ficar negativo: isso indica venda acima do
- * disponível e mantém a devolução exata se o pedido for cancelado depois.
- */
+// Bloqueia sempre na mesma ordem e valida o carrinho inteiro antes da primeira baixa.
 async function moveStock(tx: OrderTransaction, order: Pick<OrderRow, "items">, sign: 1 | -1) {
   const ids = [...new Set(order.items.map(i => i.productId))];
   if (!ids.length) return;
-  const rows = await tx.select({ id: products.id, sizes: products.sizes, colors: products.colors })
+  const rows = await tx.select({ id: products.id, name: products.name, active: products.active, sizes: products.sizes, colors: products.colors })
     .from(products).where(inArray(products.id, ids)).orderBy(asc(products.id)).for("update");
+  if (sign === -1) {
+    if (rows.length !== ids.length || rows.some(row => !row.active)) {
+      throw new CheckoutConflict("Uma peça não está mais disponível. Confira o carrinho.", "stockChanged");
+    }
+    const problem = stockProblem(order.items, rows);
+    if (problem) throw new CheckoutConflict(problem, "stockChanged");
+  }
   for (const row of rows) {
     let changed = false;
     const sizes = row.sizes.map(s => {
@@ -140,6 +196,8 @@ export async function adminSetOrderStatus(id: number, status: OrderStatus) {
   await withOrderTransaction(async tx => {
     const order = await lockOrder(tx, id);
     if (!order) throw new Error("Pedido não encontrado.");
+    if (isOpenPayment(order)) throw new Error("Aguarde a confirmação ou o encerramento do pagamento antes de mudar o status.");
+    if (isPaymentIssue(order.paymentStatus) && status !== "cancelado") throw new Error("Confira o estorno ou a contestação antes de enviar.");
     const apply = holdsStock(status);
     if (apply !== order.stockApplied) await moveStock(tx, order, apply ? -1 : 1);
     await tx.update(orders).set({ status, stockApplied: apply }).where(eq(orders.id, id));
@@ -157,6 +215,7 @@ export async function adminDeleteOrders(selection: OrderSelection[] | number) {
   const ids = typeof selection === "number" ? [selection] : selection.map(o => o.id);
   return withOrderTransaction(async tx => {
     const rows = await tx.select().from(orders).where(inArray(orders.id, ids)).orderBy(asc(orders.id)).for("update");
+    if (rows.some(isOpenPayment)) return false;
     if (expected) {
       if (rows.length !== ids.length) return false;
       for (const row of rows) {
@@ -195,12 +254,39 @@ export async function getOrderByAsaasCheckout(checkoutId: string) {
   return order;
 }
 
+async function releaseReservation(tx: OrderTransaction, row: OrderRow) {
+  const data = row.paymentData;
+  if (!data?.reservedUntil) return;
+  if (data.firstVisitKey) {
+    await tx.delete(settings).where(and(eq(settings.key, data.firstVisitKey), eq(settings.value, row.id)));
+  }
+  if (data.couponId) {
+    await tx.update(coupons).set({ uses: sql`greatest(0, ${coupons.uses} - 1)` }).where(eq(coupons.id, data.couponId));
+  }
+  if (row.stockApplied) await moveStock(tx, row, 1);
+}
+
 export async function closeAsaasCheckout(id: number, paymentStatus: "expired" | "cancelled") {
-  await getDb().update(orders).set({ paymentStatus }).where(and(eq(orders.id, id), isNull(orders.paidAt)));
+  return withOrderTransaction(async tx => {
+    const row = await lockOrder(tx, id);
+    if (!row || !isOpenPayment(row) || row.paymentData?.provider !== "asaas") return false;
+    await releaseReservation(tx, row);
+    const data = row.paymentData;
+    await tx.update(orders).set({
+      paymentStatus,
+      ...(data.reservedUntil && { stockApplied: false }),
+      paymentData: { ...data, attempt: undefined, reservedUntil: undefined, pixCode: undefined, pixQrBase64: undefined, checkoutUrl: undefined }
+    }).where(eq(orders.id, id));
+    return true;
+  });
 }
 
 export async function setOrderPayment(id: number, data: Pick<NewOrderRow, "paymentId" | "paymentStatus" | "paymentData">) {
-  await getDb().update(orders).set(data).where(eq(orders.id, id));
+  const [saved] = await getDb().update(orders).set({
+    ...data,
+    paymentData: sql`coalesce(${orders.paymentData}, '{}'::jsonb) || ${JSON.stringify(data.paymentData)}::jsonb`
+  }).where(and(eq(orders.id, id), isNull(orders.paidAt), isNull(orders.paymentStatus))).returning({ id: orders.id });
+  if (!saved) throw new Error("O pedido mudou durante a criação do pagamento.");
 }
 
 /**
@@ -213,29 +299,83 @@ export async function applyPayment(order: OrderRow, payment: { id: string; statu
   if (order.paidAt) return false;
   const updated = await withOrderTransaction(async tx => {
     const current = await lockOrder(tx, order.id);
-    if (!current || current.paidAt) return null;
-    const approved = payment.status === "approved" && payment.amount >= current.total - 0.01;
-    const prepare = approved && current.status === "pendente";
-    if (prepare && !current.stockApplied) await moveStock(tx, current, -1);
+    if (!current || current.paidAt || isPaymentIssue(current.paymentStatus)) return null;
+    const approved = payment.status === "approved" && Math.round(payment.amount * 100) === Math.round(current.total * 100);
+    let prepare = approved && current.status === "pendente";
+    let stockConflict = approved && current.status === "cancelado";
+    if (prepare && !current.stockApplied) {
+      try {
+        await moveStock(tx, current, -1);
+      } catch (error) {
+        if (!(error instanceof CheckoutConflict)) throw error;
+        stockConflict = true;
+        prepare = false;
+      }
+    }
     const [row] = await tx.update(orders).set({
       paymentId: payment.id,
-      paymentStatus: payment.status,
-      ...(approved ? { paidAt: new Date() } : {}),
+      paymentStatus: payment.status === "approved" && !approved ? "in_process" : payment.status,
+      ...(approved ? {
+        paidAt: new Date(),
+        paymentData: {
+          ...current.paymentData, reservedUntil: undefined, stockConflict,
+          pendingMail: current.customerEmail ? ["store", "buyer"] as ("store" | "buyer")[] : ["store"] as "store"[]
+        }
+      } : {}),
       ...(prepare ? { status: "preparacao", stockApplied: true } : {})
     }).where(eq(orders.id, current.id)).returning();
     if (payment.status === "approved" && !approved) console.error(`Pagamento ${payment.id} aprovado com valor menor que o pedido ${current.code}.`);
     return approved ? row : null;
   });
   if (!updated) return false;
-  await Promise.all([
-    notifySale(updated, "paid"),
+  await Promise.allSettled([
+    markCartRecovered(updated.customerPhone, updated.code),
     notifyOrderPush(updated, "paid"),
-    updated.customerEmail ? sendBuyerOrderLinks(updated.customerEmail, [updated], "paid") : undefined
+    deliverPaymentMail(updated.id).then(async done => {
+      if (!done) await schedulePaymentCheck(updated.id, "mail");
+    })
   ]);
   return true;
 }
 
+// Os destinatários pendentes são gravados junto com a aprovação.
+export async function deliverPaymentMail(id: number) {
+  return withOrderTransaction(async tx => {
+    const order = await lockOrder(tx, id);
+    if (!order?.paidAt || order.paymentStatus !== "approved") return true;
+    const pending = order.paymentData?.pendingMail;
+    if (!pending?.length) return true;
+    const results = await Promise.all(pending.map(recipient => recipient === "store"
+      ? notifySale(order, "paid")
+      : sendBuyerOrderLinks(order.customerEmail!, [order], "paid")));
+    const remaining = pending.filter((_, i) => results[i] === false);
+    await tx.update(orders).set({ paymentData: { ...order.paymentData, pendingMail: remaining } })
+      .where(eq(orders.id, id));
+    return !remaining.length;
+  });
+}
+
+export async function flagPaymentIssue(order: OrderRow, status: "refunded" | "charged_back" | "partial_refund") {
+  await withOrderTransaction(async tx => {
+    const row = await lockOrder(tx, order.id);
+    if (!row || row.paymentStatus === "refunded" || row.paymentStatus === status) return;
+    const cancel = status === "refunded" && (row.status === "pendente" || row.status === "preparacao");
+    if (cancel && row.stockApplied) await moveStock(tx, row, 1);
+    await tx.update(orders).set({
+      paymentStatus: status,
+      paymentData: { ...row.paymentData, reservedUntil: undefined, checkoutUrl: undefined, pixCode: undefined, pixQrBase64: undefined },
+      ...(cancel && { status: "cancelado", stockApplied: false })
+    }).where(eq(orders.id, row.id));
+  });
+}
+
 /** Apaga um pedido que nem chegou a existir para o cliente (ex.: falhou ao criar o pagamento). */
 export async function discardOrder(id: number) {
-  await getDb().delete(orders).where(and(eq(orders.id, id), eq(orders.stockApplied, false)));
+  return withOrderTransaction(async tx => {
+    const row = await lockOrder(tx, id);
+    if (!row || row.paidAt || row.paymentId || row.paymentStatus || row.status !== "pendente") return false;
+    await releaseReservation(tx, row);
+    await tx.delete(orders).where(eq(orders.id, id));
+    return true;
+  });
 }

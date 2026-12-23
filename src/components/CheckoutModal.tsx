@@ -53,6 +53,8 @@ interface Registered {
 
 const orderBody = (cart: Cart, data: FormData, paymentMethod: PaymentChoice) => JSON.stringify({
   paymentMethod,
+  expectedTotal: Math.round((paymentMethod === "pix" ? cart.pixTotal : cart.total) * 100),
+  expectedFreight: Math.round(((paymentMethod === "pix" ? cart.pixFreight : cart.freight) ?? 0) * 100),
   customer: { name: data.name, phone: data.phone, email: data.email, document: cleanCpf(data.cpf) || undefined },
   items: cart.items.map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty, preorder: isPreorder(x.product, x.size) })),
   giftProductId: cart.gift?.productId ?? null,
@@ -80,7 +82,15 @@ interface OnlineOrder {
 /** Cria o pedido e a cobrança (Pix ou cartão). Em caso de erro, devolve a mensagem. */
 async function startOnlinePayment(cart: Cart, data: FormData, method: "pix" | "card"): Promise<OnlineOrder | { error: string; shippingChanged?: boolean }> {
   try {
-    const r = await fetch("/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, body: orderBody(cart, data, method) });
+    let attempt = crypto.randomUUID() as string;
+    try {
+      attempt = sessionStorage.getItem("checkout-attempt") || attempt;
+      sessionStorage.setItem("checkout-attempt", attempt);
+    } catch { /* Navegação sem armazenamento */ }
+    const r = await fetch("/api/pedidos", {
+      method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": attempt },
+      body: orderBody(cart, data, method)
+    });
     const json = await r.json().catch(() => ({}));
     if (!r.ok || typeof json.token !== "string") return { error: json.error || "Não foi possível iniciar o pagamento.", shippingChanged: json.shippingChanged };
     return { code: json.code, token: json.token, total: Number(json.total), pix: json.pix, checkoutUrl: json.checkoutUrl };
@@ -247,6 +257,10 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
       return;
     }
     if (sending) return;
+    if (cart.items.length > 50 || cart.items.some(item => item.qty > 50)) {
+      setNote("Divida a compra em pedidos com até 50 modelos e até 50 unidades por variação.");
+      return;
+    }
 
     if (method !== "whatsapp") {
       if (usesAsaas && (method === "pix" ? cart.pixTotal : cart.total) < ASAAS_MINIMUM_PAYMENT) {

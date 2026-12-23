@@ -18,8 +18,11 @@ export const isFirstVisitCode = (code: string, configuredCode: string) =>
 /** Desconto em reais sobre os produtos (o frete não entra). Zero se não atingir o mínimo. */
 export function couponDiscount(rule: CouponRule, subtotal: number) {
   if (subtotal <= 0 || (rule.minSubtotal && subtotal < rule.minSubtotal)) return 0;
-  const raw = rule.type === "percent" ? subtotal * Math.min(rule.value, 100) / 100 : rule.value;
-  return Math.round(Math.min(raw, subtotal) * 100) / 100;
+  const cents = Math.round(subtotal * 100);
+  const discount = rule.type === "percent"
+    ? Math.round(cents * Math.round(rule.value * 100) / 10000)
+    : Math.round(rule.value * 100);
+  return Math.min(discount, cents) / 100;
 }
 
 export const couponLabel = (rule: Pick<CouponRule, "type" | "value">) =>

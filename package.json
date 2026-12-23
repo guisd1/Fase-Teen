@@ -21,6 +21,7 @@
     "@upstash/redis": "^1.39.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.0",
+    "@vercel/queue": "^0.12.1",
     "drizzle-orm": "^0.45.3",
     "next": "^16.3.6",
     "react": "^19.3.0",

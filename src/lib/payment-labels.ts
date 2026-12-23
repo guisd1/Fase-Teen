@@ -16,6 +16,7 @@ const PAYMENT_STATUS: Record<string, string> = {
   expired: "Expirado",
   cancelled: "Cancelado / expirado",
   refunded: "Devolvido",
+  partial_refund: "Estorno parcial • conferir",
   charged_back: "Contestado (chargeback)",
   aguardando: "Cliente ainda não pagou"
 };
@@ -23,6 +24,11 @@ const PAYMENT_STATUS: Record<string, string> = {
 /** Resumo do pagamento para o painel. `ok` = pago. */
 export function paymentSummary(order: Pick<OrderRow, "paymentMethod" | "paymentStatus" | "paidAt">) {
   if (order.paymentMethod === "whatsapp") return { label: "WhatsApp", ok: false };
+  if (isPaymentIssue(order.paymentStatus)) return { label: PAYMENT_STATUS[order.paymentStatus!], ok: false };
   if (order.paidAt) return { label: "Pago", ok: true };
   return { label: PAYMENT_STATUS[order.paymentStatus ?? ""] ?? "Aguardando pagamento", ok: false };
+}
+
+export function isPaymentIssue(status: string | null) {
+  return status === "refunded" || status === "charged_back" || status === "partial_refund";
 }

@@ -64,6 +64,7 @@ export async function adminProductReport(fromDay: string | null): Promise<Produc
       .groupBy(productStats.productId),
     db.select().from(orders).where(and(
       inArray(orders.status, ["preparacao", "enviado", "entregue"]),
+      sql`coalesce(${orders.paymentStatus}, '') <> 'refunded'`,
       fromDay ? gte(orders.createdAt, new Date(`${fromDay}T00:00:00-03:00`)) : undefined
     )),
     costMap(),
@@ -154,6 +155,7 @@ export async function adminTrafficReport(fromDay: string | null): Promise<Traffi
       revenue: sql<number>`coalesce(sum(${orders.total}), 0)::float`
     }).from(orders).where(and(
       inArray(orders.status, ["preparacao", "enviado", "entregue"]),
+      sql`coalesce(${orders.paymentStatus}, '') <> 'refunded'`,
       fromDay ? gte(orders.createdAt, new Date(`${fromDay}T00:00:00-03:00`)) : undefined
     )).groupBy(orders.source, orders.campaign)
   ]);
@@ -204,6 +206,7 @@ export async function adminDailyStats(fromDay: string | null): Promise<DailyStat
       .groupBy(productStats.day),
     db.select({ createdAt: orders.createdAt, items: orders.items }).from(orders).where(and(
       inArray(orders.status, ["preparacao", "enviado", "entregue"]),
+      sql`coalesce(${orders.paymentStatus}, '') <> 'refunded'`,
       fromDay ? gte(orders.createdAt, new Date(`${fromDay}T00:00:00-03:00`)) : undefined
     ))
   ]);

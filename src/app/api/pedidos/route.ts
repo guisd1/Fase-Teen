@@ -1,15 +1,17 @@
 import { getShippingInfo } from "@/db/products";
-import { createOrder, discardOrder, setOrderPayment } from "@/db/orders";
+import { createHash } from "node:crypto";
+import { CheckoutConflict, createOrder, discardOrder, findAttempt, setOrderPayment } from "@/db/orders";
+import { schedulePaymentCheck } from "@/lib/payment-jobs";
 import type { OrderAddress, OrderItem, OrderShipping, PaymentMethod } from "@/db/schema";
 import { hasDatabase } from "@/db/client";
 import { cleanCep } from "@/lib/format";
 import { rateLimited } from "@/lib/redis";
 import { checkCoupon, redeemCoupon, releaseCoupon } from "@/db/coupons";
 import { couponDiscount, isFirstVisitCode, normalizeCode } from "@/lib/coupon";
-import { checkFirstVisitCoupon, reserveFirstVisitCoupon } from "@/db/first-visit";
+import { checkFirstVisitCoupon, firstVisitKey, reserveFirstVisitCoupon } from "@/db/first-visit";
 import { QuoteError, quoteShipping } from "@/lib/shipping-quote";
 import { createCardCheckout, createPixPayment, saveLastError } from "@/lib/mercado-pago";
-import { createAsaasCheckout, createAsaasPix, deleteAsaasPix } from "@/lib/asaas";
+import { asaasSandbox, createAsaasCheckout, createAsaasPix, deleteAsaasPix } from "@/lib/asaas";
 import { asaasPhone, isAsaasFullName, ASAAS_MINIMUM_ERROR, ASAAS_MINIMUM_PAYMENT, ASAAS_NAME_ERROR, ASAAS_PHONE_ERROR } from "@/lib/asaas-validation";
 import { getPaymentProvider } from "@/lib/payment-provider";
 import { getStore } from "@/stores";
@@ -72,8 +74,31 @@ export async function POST(request: Request) {
   if (usesAsaas && !isAsaasFullName(customerName)) return reply(400, { error: ASAAS_NAME_ERROR });
   if (usesAsaas && !asaasPhone(customerPhone)) return reply(400, { error: ASAAS_PHONE_ERROR });
 
-  const rawItems: unknown[] = Array.isArray(body?.items) ? body.items.slice(0, 50) : [];
+  const rawItems: unknown[] = Array.isArray(body?.items) ? body.items : [];
   if (!rawItems.length) return reply(400, { error: "Carrinho vazio." });
+  if (rawItems.length > 50 || body.items.some((item: { qty?: number }) => !Number.isInteger(item?.qty) || !item.qty || item.qty < 1 || item.qty > 50)) {
+    return reply(400, { error: "Confira as quantidades. O limite é de 50 itens distintos e 50 unidades por variação." });
+  }
+  const clientKey = request.headers.get("Idempotency-Key");
+  const attempt = createHash("sha256").update(JSON.stringify([
+    clientKey ?? crypto.randomUUID(), paymentMethod, customerEmail, customerPhone, cleanCpf(body.customer.document),
+    rawItems, body.deliveryMode, body.shipping?.id, body.address, customerName, body.notes,
+    normalizeCode(body.couponCode), body.expectedTotal
+  ])).digest("hex");
+  if (usesAsaas) {
+    const previous = await findAttempt(attempt);
+    if (previous) {
+      const data = previous.paymentData;
+      if (clientKey && /^[a-f0-9-]{36}$/i.test(clientKey) && !previous.paidAt &&
+          data?.reservedUntil && Date.parse(data.reservedUntil) > Date.now() && (data.checkoutUrl || data.pixCode)) {
+        return reply(200, {
+          code: previous.code, token: previous.publicToken, total: previous.total, checkoutUrl: data.checkoutUrl,
+          pix: data.asaasPix ? { pixCode: data.pixCode, pixQrBase64: data.pixQrBase64, pixExpiresAt: data.pixExpiresAt } : undefined
+        });
+      }
+      return reply(409, { error: "Este pedido já foi registrado. Consulte Meu pedido antes de tentar novamente." });
+    }
+  }
 
   const promos = await getPromotions();
   const ids = rawItems.map(i => Number((i as { id?: unknown })?.id)).filter(Number.isInteger);
@@ -185,9 +210,9 @@ export async function POST(request: Request) {
   let couponCode: string | null = null;
   let releaseFirstVisit: (() => Promise<void>) | null = null;
   if (coupon && "coupon" in coupon) {
-    const redeemed = firstVisit
+    const redeemed = usesAsaas || (firstVisit
       ? Boolean(releaseFirstVisit = await reserveFirstVisitCoupon(customerDocument))
-      : "id" in coupon.coupon && typeof coupon.coupon.id === "number" && await redeemCoupon(coupon.coupon.id);
+      : "id" in coupon.coupon && typeof coupon.coupon.id === "number" && await redeemCoupon(coupon.coupon.id));
     if (redeemed) {
       // O mínimo do cupom já foi conferido com o preço cheio; o desconto vale sobre o que o cliente paga nos produtos.
       discount = couponDiscount({ ...coupon.coupon, minSubtotal: null }, productsTotal);
@@ -203,9 +228,11 @@ export async function POST(request: Request) {
     freight = discountedFreight(freight, shippingDiscount.percent);
   }
   const total = round(productsTotal - discount + freight);
+  if (usesAsaas && ((body.expectedTotal !== undefined && body.expectedTotal !== Math.round(total * 100)) ||
+      (body.expectedFreight !== undefined && body.expectedFreight !== Math.round(freight * 100)))) {
+    return reply(409, { shippingChanged: !pickup, error: "O preço ou o frete mudou. Atualize o carrinho e confira o novo total antes de pagar." });
+  }
   if (usesAsaas && total < ASAAS_MINIMUM_PAYMENT) {
-    if (releaseFirstVisit) await releaseFirstVisit().catch(() => {});
-    else if (couponCode) await releaseCoupon(couponCode).catch(() => {});
     return reply(400, { error: ASAAS_MINIMUM_ERROR });
   }
 
@@ -217,29 +244,34 @@ export async function POST(request: Request) {
       deliveryMode: pickup ? "pickup" : "delivery",
       address, shipping, items,
       subtotal, freight, discount, couponCode, paymentMethod, paymentDiscount, total,
-      ...(online && provider === "asaas" ? { paymentData: { provider: "asaas" as const } } : {}),
+      ...(usesAsaas && { paymentData: {
+        provider: "asaas" as const, sandbox: asaasSandbox(), attempt, reservedUntil: new Date(Date.now() + 30 * 60_000).toISOString(),
+        firstVisitKey: firstVisit ? firstVisitKey(customerDocument) ?? undefined : undefined,
+        couponId: coupon && "coupon" in coupon && "id" in coupon.coupon && typeof coupon.coupon.id === "number" ? coupon.coupon.id : undefined
+      } }),
       notes: str(body?.notes, 1000) || null,
       source: origin?.source ?? null,
       campaign: origin?.campaign || null
     });
   } catch (error) {
+    if (error instanceof CheckoutConflict) return reply(409, { error: error.message, [error.field]: true });
     console.error("Falha ao gravar pedido:", error);
     if (releaseFirstVisit) await releaseFirstVisit().catch(() => {});
-    else if (couponCode) await releaseCoupon(couponCode).catch(() => {});
+    else if (!usesAsaas && couponCode) await releaseCoupon(couponCode).catch(() => {});
     return reply(500, { error: "Não foi possível registrar o pedido." });
   }
 
-  // Quem estava na lista de carrinhos abandonados comprou: sai da lista.
-  await markCartRecovered(customerPhone, order.code).catch(() => {});
-
   const finish = (data: object) => {
     if (customerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
-      after(() => sendBuyerOrderLinks(customerEmail, [order], online ? "pending" : "whatsapp"));
+      after(async () => {
+        if (await sendBuyerOrderLinks(customerEmail, [order], online ? "pending" : "whatsapp") === false) await schedulePaymentCheck(order.id, "receipt");
+      });
     }
     return reply(200, data);
   };
   const result = { code: order.code, token: order.publicToken, subtotal, discount, couponCode, couponError, paymentDiscount, freight, total };
   if (!online) {
+    await markCartRecovered(customerPhone, order.code).catch(() => {});
     // Pedido pelo WhatsApp: avisa a loja por e-mail (Pix/cartão avisam quando o pagamento é aprovado).
     const saved = await adminGetOrder(order.id).catch(() => null);
     if (saved) await Promise.all([notifySale(saved, "whatsapp"), notifyOrderPush(saved, "new")]);
@@ -250,8 +282,10 @@ export async function POST(request: Request) {
   const payer = { email: customerEmail!, name: customerName };
   const description = `Pedido nº ${order.code} - ${store.name}`;
   try {
+    if (usesAsaas) await schedulePaymentCheck(order.id).catch(() => console.error("Falha na fila de conciliação", order.id));
     if (asaasPix && customerDocument) {
       const { id, ...pix } = await createAsaasPix({ code: order.code, total, payer: { ...payer, document: customerDocument } });
+      pix.pixExpiresAt = new Date(Math.min(Date.parse(pix.pixExpiresAt ?? "") || Infinity, Date.now() + 30 * 60_000)).toISOString();
       try {
         await setOrderPayment(order.id, {
           paymentId: id, paymentStatus: "aguardando", paymentData: { ...pix, provider: "asaas", asaasPix: true }
@@ -291,9 +325,9 @@ export async function POST(request: Request) {
     console.error("Falha ao criar pagamento em", provider, error);
     const reason = error instanceof Error ? error.message : String(error);
     if (provider === "mercado-pago") await saveLastError(`${paymentMethod === "pix" ? "Pix" : "Cartão"}: ${reason}`);
-    const discarded = await discardOrder(order.id).then(() => true, () => false);
+    const discarded = await discardOrder(order.id).catch(() => false);
     if (discarded && releaseFirstVisit) await releaseFirstVisit().catch(() => {});
-    if (!firstVisit && couponCode) await releaseCoupon(couponCode).catch(() => {});
+    if (!usesAsaas && discarded && !firstVisit && couponCode) await releaseCoupon(couponCode).catch(() => {});
     return reply(502, { error: "Não foi possível iniciar o pagamento agora. Tente de novo ou finalize pelo WhatsApp." });
   }
 }

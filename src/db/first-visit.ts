@@ -20,12 +20,17 @@ export async function showFirstVisitOffer() {
   return "coupon" in result ? result.coupon : null;
 }
 
-export async function reserveFirstVisitCoupon(cpf: string | null) {
+export function firstVisitKey(cpf: string | null) {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret || !cpf) return null;
   // Preserva os registros anteriores de uso por CPF.
   const hash = createHmac("sha256", secret).update("cpf:" + cpf).digest("hex");
-  const key = `first-visit:${getStore().id}:cpf:${hash}`;
+  return `first-visit:${getStore().id}:cpf:${hash}`;
+}
+
+export async function reserveFirstVisitCoupon(cpf: string | null) {
+  const key = firstVisitKey(cpf);
+  if (!key) return null;
   const value = randomUUID();
   const [reservation] = await getDb().insert(settings).values({ key, value })
     .onConflictDoNothing().returning({ key: settings.key });

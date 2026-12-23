@@ -288,7 +288,7 @@ export async function adminTitleSheet() {
       id: products.id, name: products.name, reference: products.reference, category: products.category,
       composition: products.composition, description: products.description
     }).from(products).where(eq(products.active, true)),
-    db.select({ items: orders.items }).from(orders).where(eq(orders.stockApplied, true)),
+    db.select({ items: orders.items }).from(orders).where(and(eq(orders.stockApplied, true), sql`${orders.status} <> 'pendente'`)),
     db.select({ productId: productStats.productId, carts: sql<number>`sum(${productStats.carts})::int` })
       .from(productStats).groupBy(productStats.productId)
   ]);
