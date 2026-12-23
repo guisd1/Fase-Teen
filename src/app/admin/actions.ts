@@ -9,7 +9,7 @@ import { confirmAdminApproval, requestAdminApproval, requiresAdminApproval } fro
 import { checkCredentials, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { disconnectYoutube } from "@/lib/youtube";
 import { adminApplyFlashSale, adminCreateProduct, adminDeleteProduct, adminDuplicateProduct, adminGetProduct, adminListProducts, adminSetProductOrder, adminSetStock, adminUpdateProduct, allProductImageUrls } from "@/db/products";
-import { adminDeleteOrder, adminSetOrderStatus, adminUpdateOrder } from "@/db/orders";
+import { adminDeleteOrders, adminSetOrderStatus, adminUpdateOrder, type OrderSelection } from "@/db/orders";
 import { adminDeleteReview, adminSetReviewApproved, reviewImagesOf } from "@/db/reviews";
 import { adminCreateCoupon, adminDeleteCoupon, adminSetCouponActive, couponCodeExists } from "@/db/coupons";
 import { FIRST_VISIT_CODE, isFirstVisitCode, normalizeCode } from "@/lib/coupon";
@@ -348,9 +348,19 @@ export async function saveOrderNotes(id: number, form: FormData) {
 
 export async function deleteOrder(id: number) {
   await requireAdmin();
-  await adminDeleteOrder(id);
+  await adminDeleteOrders(id);
   refreshSite();
   redirect("/admin/pedidos");
+}
+
+export async function deleteSelectedOrders(selection: OrderSelection[]) {
+  await requireAdmin();
+  if (!Array.isArray(selection) || !selection.length || selection.some(o => !Number.isSafeInteger(o?.id) || o.id < 1)) {
+    return { error: "Seleção inválida. Confira os pedidos." };
+  }
+  const deleted = await adminDeleteOrders(selection);
+  refreshSite();
+  return deleted ? {} : { error: "Um pedido mudou ou foi removido. Nenhum pedido foi excluído neste lote. Confira a lista novamente." };
 }
 
 // ---- Avaliações ----

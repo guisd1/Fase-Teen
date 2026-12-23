@@ -110,7 +110,7 @@ export async function adminCountOrders(status: OrderStatus) {
  * de cada tamanho. O estoque pode ficar negativo: isso indica venda acima do
  * disponível e mantém a devolução exata se o pedido for cancelado depois.
  */
-async function moveStock(tx: OrderTransaction, order: OrderRow, sign: 1 | -1) {
+async function moveStock(tx: OrderTransaction, order: Pick<OrderRow, "items">, sign: 1 | -1) {
   const ids = [...new Set(order.items.map(i => i.productId))];
   if (!ids.length) return;
   const rows = await tx.select({ id: products.id, sizes: products.sizes, colors: products.colors })
@@ -150,12 +150,26 @@ export async function adminUpdateOrder(id: number, data: Partial<Pick<NewOrderRo
   await getDb().update(orders).set(data).where(eq(orders.id, id));
 }
 
-export async function adminDeleteOrder(id: number) {
-  await withOrderTransaction(async tx => {
-    const order = await lockOrder(tx, id);
-    if (!order) return;
-    if (order.stockApplied) await moveStock(tx, order, 1);
-    await tx.delete(orders).where(eq(orders.id, id));
+export type OrderSelection = Pick<OrderRow, "id" | "code" | "status" | "paymentStatus" | "stockApplied"> & { paid: boolean };
+
+export async function adminDeleteOrders(selection: OrderSelection[] | number) {
+  const expected = typeof selection === "number" ? null : new Map(selection.map(o => [o.id, o]));
+  const ids = typeof selection === "number" ? [selection] : selection.map(o => o.id);
+  return withOrderTransaction(async tx => {
+    const rows = await tx.select().from(orders).where(inArray(orders.id, ids)).orderBy(asc(orders.id)).for("update");
+    if (expected) {
+      if (rows.length !== ids.length) return false;
+      for (const row of rows) {
+        const before = expected.get(row.id);
+        if (!before || before.code !== row.code || before.status !== row.status ||
+            before.paymentStatus !== row.paymentStatus || before.paid !== Boolean(row.paidAt) ||
+            before.stockApplied !== row.stockApplied) return false;
+      }
+    }
+    const items = rows.filter(row => row.stockApplied).flatMap(row => row.items);
+    if (items.length) await moveStock(tx, { items }, 1);
+    await tx.delete(orders).where(inArray(orders.id, ids));
+    return true;
   });
 }
 

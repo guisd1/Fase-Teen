@@ -3,6 +3,7 @@ import { adminListOrdersForPanel } from "@/db/orders";
 import { ORDER_STATUSES, STATUS_LABELS, isOrderStatus } from "@/lib/order-status";
 import { money, withRef } from "@/lib/format";
 import { paymentSummary } from "@/lib/payment-labels";
+import OrderTable from "./OrderTable";
 
 const dateTime = (d: Date) => d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
@@ -54,14 +55,17 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <p>{search ? "Nenhum pedido encontrado nesta busca." : archived ? "Nenhum pedido arquivado." : filter ? "Nenhum pedido com este status." :"Nenhum pedido ainda. Eles aparecem aqui quando um cliente finaliza a compra pelo site."}</p>
         </div>
       ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr><th>Nº</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Entrega</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {orders.map(o => (
-                <tr key={o.id}>
+        <OrderTable
+          key={JSON.stringify([query.status, search])}
+          rows={orders.map(o => ({
+            selection: {
+              id: o.id, code: o.code, status: o.status, paymentStatus: o.paymentStatus,
+              paid: Boolean(o.paidAt), stockApplied: o.stockApplied
+            },
+            name: o.customerName,
+            total: money(o.total),
+            cells: (
+                <>
                   <td><Link href={`/admin/pedidos/${o.id}`}><strong>nº {o.code}</strong></Link><small>{dateTime(o.createdAt)}</small></td>
                   <td><Link href={`/admin/pedidos/${o.id}`}><strong>{o.customerName}</strong></Link><small>{o.customerPhone}</small></td>
                   <td>{o.items.reduce((s, i) => s + i.qty, 0)} un.<small>{o.items.map(i => withRef(i.name, i.reference)).join(", ").slice(0, 60)}</small></td>
@@ -71,11 +75,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <span className={`admin-status status-${o.status}`}>{o.archived ? "Arquivado" : STATUS_LABELS[o.status]}</span>
                     {o.paymentMethod !== "whatsapp" && <small className={paymentSummary(o).ok ? "admin-paid" : ""}>{o.paymentMethod === "pix" ? "Pix" : "Cartão"}: {o.archived && o.paymentStatus !== "cancelled" ? "Expirado" : paymentSummary(o).label}</small>}
                   </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </>
+            )
+          }))}
+        />
       )}
     </>
   );
