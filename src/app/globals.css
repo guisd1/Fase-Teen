@@ -366,6 +366,7 @@ img { max-width: 100%; display: block; }
   border:0; background:transparent; font-size:30px; line-height:1; width:40px; height:40px;
   display:grid; place-items:center; border-radius:50%;
 }
+.cart-drawer-top .close-btn { flex-shrink: 0; }
 .close-btn:hover, .modal-close:hover { background:var(--soft); }
 .cart-items { overflow:auto; padding: 12px 18px; flex: 1; }
 .cart-item { display:grid; grid-template-columns:70px 1fr auto; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
