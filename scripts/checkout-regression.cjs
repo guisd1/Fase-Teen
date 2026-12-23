@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('node:assert/strict'),pg=require("pg")
 // Requer pg no NODE_PATH e um PostgreSQL local exclusivo e vazio.
 const url=process.env.TEST_DATABASE_URL
-assert.ok(url && new URL(url).hostname==='127.0.0.1' && new URL(url).pathname==='/checkout_test')
+assert.ok(url && new URL(url).hostname==='127.0.0.1' && /^\/checkout_test(_[0-9]+)?$/.test(new URL(url).pathname))
 process.env.DATABASE_URL=url
 require('tsx/cjs')
 const {drizzle}=require('drizzle-orm/node-postgres')
@@ -65,6 +65,28 @@ assert.equal(await sync(cr),true)
 assert.deepEqual(await stock(),[2,1])
 const {couponDiscount}=require('../src/lib/coupon')
 for(let i=1;i<=20000;i++)assert.equal(couponDiscount({type:'percent',minSubtotal:null,value:10},i/100),Math.floor((i+5)/10)/100)
+mock('../src/db/products',{getShippingInfo:async()=>[{...p,pixPrice:20,cardPrice:20}]})
+mock('../src/lib/redis',{rateLimited:async()=>false})
+mock('../src/lib/mercado-pago',{})
+mock('../src/lib/shipping-quote',{})
+mock('../src/lib/payment-provider',{getPaymentProvider:()=>'asaas'})
+mock('../src/db/settings',{getPromotions:async()=>({gifts:[],firstVisitCouponCode:'XX'})})
+mock('../src/stores',{getStore:()=>({id:'fase-teen',siteUrl:'https://example.com'})})
+mock('next/server',{after:()=>{}})
+let calls=0
+mock('../src/lib/asaas',{asaasSandbox:()=>true,createAsaasCheckout:async()=>{calls++;return {id:crypto.randomUUID(),url:'https://example.com'}}})
+const {POST}=require('../src/app/api/pedidos/route')
+const req=(id,expectedTotal=2000)=>POST(new Request('https://example.com/api/pedidos',{method:'POST',headers:{'Idempotency-Key':id},body:JSON.stringify({customer:{name:'Maria Teste',phone:'11999999999',email:'test@example.com',document:'52998224725'},items:[{id:p.id,size:'12',color:'Rosa',qty:1}],paymentMethod:'card',deliveryMode:'pickup',expectedTotal,expectedFreight:0})}))
+await o.flagPaymentIssue(card,'refunded')
+assert.equal((await req(crypto.randomUUID(),1900)).status,409)
+const keys=Array.from({length:24},()=>crypto.randomUUID())
+const responses=await Promise.all(keys.map(k=>req(k)))
+
+assert.equal(responses.filter(r=>r.status===409).length,23)
+const winner=responses.findIndex(r=>r.status===200)
+assert.ok(winner>=0)
+assert.equal((await (await req(keys[winner])).json()).token,(await responses[winner].json()).token)
+assert.equal(calls,1)
 console.log('OK: estoque, repetição, cupom, e-mail, estorno, Pix, cartão e 20.000 valores')
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>pool.end())

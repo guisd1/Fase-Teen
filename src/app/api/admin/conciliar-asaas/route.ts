@@ -7,7 +7,7 @@ import { getStore } from "@/stores";
 export async function POST(request: Request) {
   if (!(await isAdmin())) return new Response(null, { status: 401 });
   if (getStore().id !== "fase-teen" || !process.env.ASAAS_API_KEY?.trim()) {
-    return Response.json({ confirmed: 0, next: null });
+    return Response.json({ changed: 0, next: null });
   }
 
   const body = await request.json().catch(() => null);
@@ -18,10 +18,10 @@ export async function POST(request: Request) {
   for (const result of results) {
     if (result.status === "rejected") console.error("Falha na conciliação do Asaas pelo painel:", result.reason);
   }
-  const confirmed = results.filter(result => result.status === "fulfilled" && result.value).length;
-  if (confirmed) revalidatePath("/", "layout");
+  const changed = results.filter(result => result.status === "fulfilled" && result.value).length;
+  if (changed) revalidatePath("/", "layout");
   return Response.json({
-    confirmed,
+    changed,
     next: orders.length > batch.length ? batch.at(-1)?.id ?? null : null
   });
 }

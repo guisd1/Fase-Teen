@@ -200,7 +200,9 @@ export async function adminSetOrderStatus(id: number, status: OrderStatus) {
     if (isPaymentIssue(order.paymentStatus) && status !== "cancelado") throw new Error("Confira o estorno ou a contestação antes de enviar.");
     const apply = holdsStock(status);
     if (apply !== order.stockApplied) await moveStock(tx, order, apply ? -1 : 1);
-    await tx.update(orders).set({ status, stockApplied: apply }).where(eq(orders.id, id));
+    await tx.update(orders).set({ status, stockApplied: apply,
+      ...(apply && order.paymentData?.stockConflict && { paymentData: { ...order.paymentData, stockConflict: false } })
+    }).where(eq(orders.id, id));
   });
 }
 

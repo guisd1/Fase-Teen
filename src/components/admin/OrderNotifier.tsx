@@ -42,7 +42,7 @@ export default function OrderNotifier({ reconcilePayments }: { reconcilePayments
         if (!response.ok || controller.signal.aborted) return;
         const result = await response.json();
         cursor = result.next;
-        if (result.confirmed) router.refresh();
+        if (result.changed || result.confirmed) router.refresh();
       } catch {
         // Nova tentativa no próximo ciclo.
       } finally {

@@ -122,7 +122,7 @@ export async function POST(request: Request) {
       size,
       ...(preorder && { preorder: true }),
       color: str(raw.color, 60),
-      qty: Math.max(1, Math.min(50, Math.floor(Number(raw.qty) || 1))),
+      qty: Number(raw.qty),
       price: product.cardPrice
     });
     pixPrices.push(product.pixPrice);
@@ -228,8 +228,7 @@ export async function POST(request: Request) {
     freight = discountedFreight(freight, shippingDiscount.percent);
   }
   const total = round(productsTotal - discount + freight);
-  if (usesAsaas && ((body.expectedTotal !== undefined && body.expectedTotal !== Math.round(total * 100)) ||
-      (body.expectedFreight !== undefined && body.expectedFreight !== Math.round(freight * 100)))) {
+  if (usesAsaas && (body.expectedTotal !== Math.round(total * 100) || body.expectedFreight !== Math.round(freight * 100))) {
     return reply(409, { shippingChanged: !pickup, error: "O preço ou o frete mudou. Atualize o carrinho e confira o novo total antes de pagar." });
   }
   if (usesAsaas && total < ASAAS_MINIMUM_PAYMENT) {
