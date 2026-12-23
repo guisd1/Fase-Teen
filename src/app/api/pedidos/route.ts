@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const requested = body?.paymentMethod;
   const provider = getPaymentProvider();
-  const paymentMethod: PaymentMethod = requested === "pix" || requested === "card" ? requested : "whatsapp";
+  const paymentMethod: Exclude<PaymentMethod, "store"> = requested === "pix" || requested === "card" ? requested : "whatsapp";
   const online = paymentMethod !== "whatsapp";
   const usesAsaas = online && provider === "asaas";
   if (online && !provider) return reply(503, { error: "Pagamento online indisponível. Você pode finalizar pelo WhatsApp." });

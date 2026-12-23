@@ -3,6 +3,7 @@ import type { OrderRow } from "@/db/schema";
 const METHOD_LABELS = { whatsapp: "Combinado no WhatsApp", pix: "Pix (Mercado Pago)", card: "Cartão (Mercado Pago)" } as const;
 
 export function paymentMethodLabel(order: Pick<OrderRow, "paymentMethod" | "paymentData">) {
+  if (order.paymentMethod === "store") return "Presencial • " + (order.paymentData?.storeMethod ?? "Loja");
   if (order.paymentData?.provider !== "asaas" || order.paymentMethod === "whatsapp") return METHOD_LABELS[order.paymentMethod];
   return order.paymentMethod === "pix" ? "Pix (Asaas)" : "Cartão (Asaas)";
 }

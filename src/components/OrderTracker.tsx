@@ -68,7 +68,7 @@ export default function OrderTracker({ token, order }: { token: string; order: T
   return (
     <main className="product-page order-page">
       <div className="order-card">
-        {paid && store.id === "fase-teen" && <MetaPurchase code={order.code} total={order.total} />}
+        {paid && order.paymentMethod !== "store" && store.id === "fase-teen" && <MetaPurchase code={order.code} total={order.total} />}
         <p className="eyebrow">PEDIDO Nº {order.code}</p>
         {issue ? <h1>{paymentStatus === "refunded" ? "Pagamento estornado" : "Pagamento em revisão"}</h1> : closed ? <h1>Prazo para pagamento encerrado</h1> : status === "cancelado" ? (
           <>

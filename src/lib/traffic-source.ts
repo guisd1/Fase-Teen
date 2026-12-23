@@ -7,6 +7,7 @@
     utm_source=meta&utm_medium=paid&utm_campaign={{campaign.name}}
 */
 export const SOURCE_LABELS: Record<string, string> = {
+  presencial: "Venda presencial",
   anuncio: "Anúncio (tráfego pago)",
   instagram: "Instagram",
   facebook: "Facebook",

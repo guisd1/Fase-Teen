@@ -86,6 +86,9 @@ export async function createOrder(data: Omit<NewOrderRow, "code" | "publicToken"
           await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${attemptKey}, 0))`);
           const [existing] = await tx.select().from(orders)
             .where(sql`${orders.paymentData}->>'attempt' = ${attemptKey}`).limit(1);
+          if (existing && existing.paymentMethod === "store" && data.paymentMethod === "store") {
+            return { id: existing.id, code: existing.code, publicToken: existing.publicToken };
+          }
           if (existing) throw new CheckoutConflict("Já recebemos este pedido. Consulte Meu pedido antes de tentar novamente.", "inProgress");
           const [row] = await tx.insert(orders).values({ ...values, stockApplied: true }).returning();
           await reserveCheckout(tx, row);
