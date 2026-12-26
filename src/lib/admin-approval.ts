@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { getStore } from "@/stores";
 import { getOrderEmailSettings } from "@/db/settings";
-import { escapeEmailHtml, sendBrevo } from "./order-email";
+import { escapeEmailHtml, sendBrevo, storeRecipients } from "./order-email";
 import { getRedis, storeKey } from "./redis";
 
 const COOKIE = "admin_login_challenge";
@@ -54,7 +54,7 @@ export async function requestAdminApproval(email: string, headers: Headers) {
     .map(([label, value]) => `<li><strong>${label}:</strong> ${escapeEmailHtml(value)}</li>`).join("");
   await redis.set(key, { hash: codeHash(nonce, code), remaining: 5 }, { ex: EXPIRES_IN });
   try {
-    await sendBrevo(recipients, from, `Confirme o acesso ao painel • ${store.name}`,
+    await sendBrevo(storeRecipients(recipients), from, `Confirme o acesso ao painel • ${store.name}`,
       `<h2>Confirme o acesso ao painel</h2><p>Código de uso único válido por 10 minutos</p><p><strong>${code}</strong></p>
       <ul>${list}</ul><p>Se você iniciou esse login, digite o código no mesmo navegador. Caso contrário, ignore este e-mail e mantenha o código em sigilo.</p>`);
     (await cookies()).set(COOKIE, nonce, {

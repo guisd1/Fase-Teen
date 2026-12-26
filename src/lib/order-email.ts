@@ -60,13 +60,19 @@ function orderHtml(order: OrderRow, headline: string) {
 }
 
 /** Envia o aviso de venda (se estiver ligado no painel). Nunca lança erro. */
+export function storeRecipients(current: string[]) {
+  const extra = process.env.SHOP_ALERT_EMAIL?.trim();
+  if (getStore().id !== "fase-teen" || !extra || current.some(email => email.toLowerCase() === extra.toLowerCase())) return current;
+  return [...current, extra];
+}
+
 export async function notifySale(order: OrderRow, reason: "whatsapp" | "paid") {
   try {
     const cfg = await getOrderEmailSettings();
     if (!cfg?.to) return;
     const headline = order.paymentData?.stockConflict ? "Pagamento recebido • conferir estoque antes de enviar" :
       reason === "paid" ? `Venda paga: ${money(order.total)}` : `Pedido novo pelo WhatsApp: ${money(order.total)}`;
-    await sendBrevo(cfg.to, cfg.from || cfg.to, `${headline} • pedido nº ${order.code}`, orderHtml(order, headline));
+    await sendBrevo(storeRecipients([cfg.to]), cfg.from || cfg.to, `${headline} • pedido nº ${order.code}`, orderHtml(order, headline));
   } catch (error) {
     console.error("Aviso de venda por e-mail:", error);
     await saveOrderEmailError(error instanceof Error ? error.message : String(error)).catch(() => {});
