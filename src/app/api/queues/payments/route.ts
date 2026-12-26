@@ -24,6 +24,9 @@ export const POST = handleCallback(async (job: PaymentJob) => {
     if (!order.paymentId) {
       if (remaining > 1500) throw new Pending(60);
       await discardOrder(order.id);
+    } else if (order.paymentStatus === "partial" && order.paymentData.parts?.every(p => p.status !== "open") &&
+        order.paymentData.parts.some(p => p.status === "expired")) {
+      return;
     } else if (await reconcileAsaasOrder(order)) {
       revalidatePath("/", "layout");
     } else {

@@ -16,7 +16,9 @@ const dayOf = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Sa
 const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Taxa do Mercado Pago que incide no pedido (pedido combinado no WhatsApp: sem taxa conhecida). */
-const feeOf = (order: Pick<OrderRow, "paymentMethod">, fees: PaymentFees) =>
+const feeOf = (order: OrderRow, fees: PaymentFees) =>
+  order.paymentData?.parts && order.total > 0
+    ? order.paymentData.parts.reduce((sum,p) => sum + p.cents * (p.method === "pix" ? fees.pixPercent : fees.cardPercent), 0) / Math.round(order.total * 100) :
   order.paymentMethod === "pix" ? fees.pixPercent : order.paymentMethod === "card" ? fees.cardPercent : 0;
 
 /**

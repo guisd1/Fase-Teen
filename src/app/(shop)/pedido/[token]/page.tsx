@@ -17,6 +17,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
     <OrderTracker
       token={token}
       order={{
+        parts: !order.paidAt && order.paymentMethod === "split" ? order.paymentData?.parts : undefined,
         code: order.code,
         firstName: order.customerName.split(" ")[0],
         status: order.status,

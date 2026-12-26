@@ -42,6 +42,7 @@ assert.deepEqual(await stock(),[2,1])
 assert.equal(await o.deliverPaymentMail(last.id),true);assert.equal(mails,2)
 await Promise.all([o.flagPaymentIssue(last,'refunded'),o.flagPaymentIssue(last,'refunded')])
 assert.deepEqual(await stock(),[3,2])
+const actualAsaas=require('../src/lib/asaas')
 const {reconcileAsaasOrder:sync}=require('../src/lib/asaas-reconciliation')
 const pix=await make(key+'pix',[item,gift],undefined,'pix')
 await o.setOrderPayment(pix.id,{paymentId:key+'pix',paymentStatus:'aguardando',paymentData:{provider:'asaas',asaasPix:true,reservedUntil:new Date(0).toISOString()}})
@@ -107,6 +108,63 @@ assert.deepEqual(await stock(),[0,2])
 assert.equal(calls,1)
 await o.adminSetOrderStatus(one.id,'cancelado')
 assert.deepEqual(await stock(),[2,2])
+const [multi]=await db.insert(products).values({name:'Conjunto',colors:['Azul'],sizes:[{size:'12',stock:4}]}).returning()
+mock('../src/db/products',{getShippingInfo:async()=>[{...multi,pixPrice:50.13,cardPrice:55.95}]})
+mock('../src/db/settings',{getPromotions:async()=>({gifts:[],firstVisitCouponCode:'PRIMEIRACOMPRA',firstVisitCoupon:{active:true,type:'percent',value:10}})})
+
+mock('../src/lib/asaas',actualAsaas)
+const split=require('../src/lib/split-payments')
+process.env.ADMIN_SESSION_SECRET='local-integration-test'
+process.env.ASAAS_SANDBOX='true'
+const {prepareLinks,renewLink}=require('../src/app/admin/(painel)/pedidos/novo/links')
+const draft={key:crypto.randomUUID(),name:'Maria Teste',email:'',phone:'11999999999',cpf:'52998224725',notes:'',coupon:'PRIMEIRACOMPRA',
+lines:['pix','pix','card','card'].map((method,i)=>({method,group:i+1,id:multi.id,size:'12',color:'Azul',qty:1}))}
+const draftResult=await prepareLinks(draft)
+assert.ok(draftResult.review,JSON.stringify(draftResult))
+const {review}=draftResult
+assert.equal(review.parts.length,4)
+assert.equal(review.total,190.94)
+assert.equal(review.parts.reduce((s,p)=>s+p.cents,0),19094)
+const checkoutPayloads=[]
+global.fetch=async(url,opts)=> {
+ if(opts.method==="GET") return Response.json({data:[],hasMore:false})
+ checkoutPayloads.push(JSON.parse(opts.body))
+ return Response.json({id:crypto.randomUUID()})
+}
+const saved=await prepareLinks(draft,review)
+assert.ok(saved.id,JSON.stringify(saved))
+assert.deepEqual(checkoutPayloads.map(b=>b.billingTypes[0]),['PIX','PIX','CREDIT_CARD','CREDIT_CARD'])
+assert.equal(checkoutPayloads.reduce((s,b)=>s+Math.round(b.items[0].value*100),0),19094)
+const check=()=>o.adminGetOrder(saved.id)
+const order=await check()
+const parts=order.paymentData.parts
+assert.equal((await o.findPaymentPart(parts[0].id)).id,order.id)
+assert.equal((await prepareLinks(draft,review)).id,order.id)
+const pay=async(i,status='paid')=>split.syncParts(order,{id:parts[i].id,status})
+await Promise.all([pay(0),pay(0),pay(1),pay(2),pay(3,'expired')])
+assert.equal((await check()).paymentStatus,'partial')
+assert.equal(await o.closeAsaasCheckout(order.id,'expired'),false)
+assert.equal(await o.adminDeleteOrders(order.id),false)
+assert.equal((await check()).paidAt,null)
+assert.ok(await renewLink(order.id,parts[3].id))
+const renewed=await check()
+const next=renewed.paymentData.parts[3]
+assert.notEqual(next.id,parts[3].id)
+assert.equal(next.cents,parts[3].cents)
+await pay(3,'expired')
+await split.syncParts(renewed,{id:next.id,status:'paid'})
+assert.equal((await check()).status,'preparacao')
+assert.ok((await check()).paidAt)
+assert.equal((await pool.query('select sizes from products where id=$1',[multi.id])).rows[0].sizes[0].stock,0)
+await o.adminSetOrderStatus(order.id,'cancelado')
+const another={...draft,key:crypto.randomUUID(),cpf:'',coupon:''}
+const quote=(await prepareLinks(another)).review
+const empty=await prepareLinks(another,quote)
+const unused=await o.adminGetOrder(empty.id)
+await Promise.all(unused.paymentData.parts.map(p=>split.syncParts(unused,{id:p.id,status:'expired'})))
+assert.equal((await o.adminGetOrder(empty.id)).paymentStatus,'expired')
+assert.equal((await pool.query('select sizes from products where id=$1',[multi.id])).rows[0].sizes[0].stock,4)
+console.log('OK: 4 partes, cupom, eventos simultâneos, parcial, renovação e baixa única')
 console.log('OK: venda presencial, reserva online, repetição e cancelamento')
 console.log('OK: estoque, repetição, cupom, e-mail, estorno, Pix, cartão e 20.000 valores')
 }

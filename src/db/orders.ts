@@ -117,7 +117,7 @@ export async function listPendingAsaasOrders(cursor: number | null) {
     isNotNull(orders.paymentId),
     sql`coalesce(${orders.paymentStatus}, '') not in ('expired','cancelled','refunded','charged_back')`,
     sql`${orders.paymentData}->>'provider' = 'asaas'`,
-    sql`(${orders.paymentMethod} = 'card' or ${orders.paymentData}->>'asaasPix' = 'true')`,
+    sql`(${orders.paymentMethod} in ('card','split') or ${orders.paymentData}->>'asaasPix' = 'true')`,
     cursor === null ? undefined : lt(orders.id, cursor)
   )).orderBy(desc(orders.id)).limit(9);
 }
@@ -220,7 +220,7 @@ export async function adminDeleteOrders(selection: OrderSelection[] | number) {
   const ids = typeof selection === "number" ? [selection] : selection.map(o => o.id);
   return withOrderTransaction(async tx => {
     const rows = await tx.select().from(orders).where(inArray(orders.id, ids)).orderBy(asc(orders.id)).for("update");
-    if (rows.some(isOpenPayment)) return false;
+    if (rows.some(row => isOpenPayment(row) || (row.paymentMethod === "split" && isPaymentIssue(row.paymentStatus)))) return false;
     if (expected) {
       if (rows.length !== ids.length) return false;
       for (const row of rows) {
@@ -271,10 +271,44 @@ async function releaseReservation(tx: OrderTransaction, row: OrderRow) {
   if (row.stockApplied) await moveStock(tx, row, 1);
 }
 
+export async function findPaymentPart(checkoutId: string) {
+  const [row] = await getDb().select().from(orders).where(and(eq(orders.paymentMethod, "split"),
+    sql`${orders.paymentData}->'parts' @> ${JSON.stringify([{ id: checkoutId }])}::jsonb`)).limit(1);
+  return row;
+}
+
+export async function updateParts(id: number, changes: Map<string, import("./schema").PaymentPart>) {
+  return withOrderTransaction(async tx => {
+    const row = await lockOrder(tx, id);
+    const data = row?.paymentData;
+    if (!row || !data?.parts || row.paymentMethod !== "split" || row.paidAt || isPaymentIssue(row.paymentStatus)) return null;
+    if (!isOpenPayment(row)) {
+      if (!data.parts.some(part => changes.get(part.id)?.status === "paid")) return null;
+      // Pagamento tardio após liberação do estoque exige conferência.
+      await tx.update(orders).set({ paymentStatus:"late_payment", paymentData:{ ...data,
+        parts:data.parts.map(part=>changes.get(part.id) ?? part), stockConflict:true } }).where(eq(orders.id,id));
+      return null;
+    }
+    const parts = data.parts.map(part => {
+      const next = changes.get(part.id);
+      if (!next || part.status === "paid") return part;
+      if (next.id !== part.id && (part.status !== "expired" || !data.parts!.some(p => p.status === "paid"))) return part;
+      return next;
+    });
+    if (parts.every((p,i) => p === data.parts![i])) return row;
+    const [saved] = await tx.update(orders).set({
+      paymentStatus: parts.some(p => p.status === "paid") ? "partial" : "aguardando",
+      paymentData: { ...data, parts, reservedUntil: new Date(Math.max(...parts.map(p => p.expires))).toISOString() }
+    }).where(eq(orders.id,id)).returning();
+    return saved;
+  });
+}
+
 export async function closeAsaasCheckout(id: number, paymentStatus: "expired" | "cancelled") {
   return withOrderTransaction(async tx => {
     const row = await lockOrder(tx, id);
     if (!row || !isOpenPayment(row) || row.paymentData?.provider !== "asaas") return false;
+    if (row.paymentData.parts?.some(p => p.status !== "expired")) return false;
     await releaseReservation(tx, row);
     const data = row.paymentData;
     await tx.update(orders).set({
@@ -305,6 +339,9 @@ export async function applyPayment(order: OrderRow, payment: { id: string; statu
   const updated = await withOrderTransaction(async tx => {
     const current = await lockOrder(tx, order.id);
     if (!current || current.paidAt || isPaymentIssue(current.paymentStatus)) return null;
+    if (current.paymentMethod === "split" && (current.paymentId !== payment.id ||
+        !current.paymentData?.parts?.length || current.paymentData.parts.some(p => p.status !== "paid") ||
+        current.paymentData.parts.reduce((n,p) => n + p.cents, 0) !== Math.round(current.total * 100))) return null;
     const approved = payment.status === "approved" && Math.round(payment.amount * 100) === Math.round(current.total * 100);
     let prepare = approved && current.status === "pendente";
     let stockConflict = approved && current.status === "cancelado";

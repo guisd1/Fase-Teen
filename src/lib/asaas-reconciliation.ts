@@ -1,3 +1,4 @@
+import { syncParts } from "./split-payments";
 import { applyPayment, closeAsaasCheckout, isOpenPayment } from "@/db/orders";
 import type { OrderRow } from "@/db/schema";
 import { approvedAsaasPix, asaasCardCharges, asaasSandbox, deleteAsaasPix, getAsaasPix } from "./asaas";
@@ -6,6 +7,7 @@ export async function reconcileAsaasOrder(order: OrderRow) {
   if (!isOpenPayment(order) || !order.paymentId || order.paymentData?.provider !== "asaas") return false;
   const data = order.paymentData;
   if (data.sandbox !== undefined && data.sandbox !== asaasSandbox()) return false;
+  if (order.paymentMethod === "split") return syncParts(order);
   const until = Date.parse(data.reservedUntil ?? "");
   if (order.paymentMethod === "card") {
     const charges = await asaasCardCharges(order.paymentId);

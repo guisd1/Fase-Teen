@@ -33,6 +33,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <p>Pix e cartão pelo Asaas reservam estoque durante o pagamento. Pelo WhatsApp, a baixa ocorre na confirmação.</p>
         </div>
         <Link className="btn btn-dark" href="/admin/pedidos/novo">+ Criar pedido</Link>
+        <Link className="btn btn-dark" href="/admin/pedidos/novo?links=1">Gerar links de pagamento</Link>
         <a className="btn btn-light" href="/admin/exportar/pedidos">Baixar planilha (Excel)</a>
       </div>
 
@@ -76,7 +77,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <td>{o.deliveryMode === "pickup" ? "Retirada" : `${o.address?.city ?? ""}/${o.address?.state ?? ""}`}</td>
                   <td>
                     <span className={`admin-status status-${o.status}`}>{o.archived ? "Arquivado" : STATUS_LABELS[o.status]}</span>
-                    {o.paymentMethod !== "whatsapp" && <small className={paymentSummary(o).ok ? "admin-paid" : ""}>{o.paymentMethod === "store" ? paymentMethodLabel(o) : o.paymentMethod === "pix" ? "Pix" : "Cartão"}: {o.archived && o.paymentStatus !== "cancelled" ? "Expirado" : paymentSummary(o).label}</small>}
+                    {o.paymentMethod !== "whatsapp" && <small className={paymentSummary(o).ok ? "admin-paid" : ""}>{o.paymentMethod === "store" || o.paymentMethod === "split" ? paymentMethodLabel(o) : o.paymentMethod === "pix" ? "Pix" : "Cartão"}: {o.archived && o.paymentStatus !== "cancelled" ? "Expirado" : paymentSummary(o).label}</small>}
                   </td>
                 </>
             )

@@ -113,9 +113,20 @@ export interface OrderAddress {
   state: string;
 }
 
-export type PaymentMethod = "store" | "whatsapp" | "pix" | "card";
+export type PaymentMethod = "split" | "store" | "whatsapp" | "pix" | "card";
+
+export interface PaymentPart {
+  method: "card" | "pix";
+  cents: number;
+  label: string;
+  id: string;
+  url: string;
+  expires: number;
+  status: "open" | "paid" | "expired";
+}
 
 export interface OrderPaymentData {
+  parts?: PaymentPart[];
   storeMethod?: "Pix" | "Dinheiro" | "Crédito" | "Débito" | "Outro";
   sandbox?: boolean;
   attempt?: string;

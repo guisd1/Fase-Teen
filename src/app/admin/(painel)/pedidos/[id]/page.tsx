@@ -1,3 +1,4 @@
+import OrderLinks from "@/components/OrderLinks";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminGetOrder, isOpenPayment } from "@/db/orders";
@@ -84,7 +85,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <span className={`admin-status ${payment.ok ? "ok" : ""}`}>{payment.label}</span>
           </p>
           {order.paidAt && <p>Pago em {order.paidAt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</p>}
-          {order.paymentId && (
+          {order.paymentData?.parts && (isOpenPayment(order) || payment.ok) &&
+            <OrderLinks adminId={order.id} parts={order.paymentData.parts} share={new URL("/pedido/"+order.publicToken,store.siteUrl).href} />}
+          {order.paymentId && !order.paymentData?.parts && (
             <p className="admin-hint">
               {order.paymentData?.provider === "asaas" ? <>Checkout no Asaas <code>{order.paymentId}</code></> : <>
               Id no Mercado Pago: <code>{order.paymentId}</code> —{" "}
@@ -92,7 +95,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               </>}
             </p>
           )}
-          {order.paymentMethod !== "whatsapp" && !order.paidAt && (
+          {order.paymentMethod !== "split" && order.paymentMethod !== "whatsapp" && !order.paidAt && (
             <p className="admin-hint">Pedido pago online só entra em preparação sozinho quando o serviço de pagamento aprova. Se o cliente não pagar, cancele.</p>
           )}
           <h2 style={{ marginTop: 18 }}>Cliente</h2>

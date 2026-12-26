@@ -50,13 +50,14 @@ async function checkoutCustomerData(customer: CheckoutCustomer) {
   };
 }
 
-export async function createAsaasCheckout({ method, code, total, siteUrl, token, customer }: {
+export async function createAsaasCheckout({ method, code, total, siteUrl, token, customer, description }: {
   method: "pix" | "card";
   code: string;
   total: number;
   siteUrl: string;
   token: string;
-  customer: CheckoutCustomer;
+  customer?: CheckoutCustomer;
+  description?: string;
 }) {
   const sandbox = asaasSandbox();
   const api = sandbox ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
@@ -64,7 +65,7 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
   const returnUrl = new URL("/pedido/" + token, previewHost ? `https://${previewHost}` : siteUrl).href;
   // Na retirada, um cadastro encontrado pelo CPF pode ter telefone ou endereço
   // incompleto. Prefira os dados da compra e deixe o Asaas coletar o restante.
-  const customerData = await checkoutCustomerData(customer);
+  const customerData = customer ? await checkoutCustomerData(customer) : undefined;
   const card = method === "card";
   const installmentCount = card ? asaasCardInstallments(total) : 1;
   const installments = installmentCount > 1;
@@ -85,13 +86,13 @@ export async function createAsaasCheckout({ method, code, total, siteUrl, token,
       externalReference: code,
       customerData: data,
       callback: { successUrl: returnUrl, cancelUrl: returnUrl, expiredUrl: returnUrl },
-      items: [{ name: "Pedido " + code + " - Fase Teen", description: "Total do pedido", quantity: 1, value: total }]
+      items: [{ name: "Pedido " + code + " - Fase Teen", description: description ?? "Total do pedido", quantity: 1, value: total }]
     })
   });
   let response = await sendCheckout(customerData);
   let failure = response.ok ? null : await response.json().catch(() => null);
   // O Asaas pode rejeitar um campo opcional em algumas contas. Só tentamos de novo após uma recusa explícita.
-  if (response.status === 400 && failure?.errors?.[0]?.code === "invalid_object") {
+  if (customerData && response.status === 400 && failure?.errors?.[0]?.code === "invalid_object") {
     response = await sendCheckout();
     failure = response.ok ? null : await response.json().catch(() => null);
   }

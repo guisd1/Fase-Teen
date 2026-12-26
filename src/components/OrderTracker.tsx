@@ -1,4 +1,5 @@
 "use client";
+import OrderLinks from "./OrderLinks";
 
 import { useEffect } from "react";
 import Link from "next/link";
@@ -13,6 +14,7 @@ export interface TrackedOrder {
   code: string;
   firstName: string;
   status: string;
+  parts?: import("@/db/schema").PaymentPart[];
   paymentMethod: string;
   paid: boolean;
   paymentStatus: string | null;
@@ -49,9 +51,9 @@ function StatusSteps({ status, pickup }: { status: string; pickup: boolean }) {
 
 export default function OrderTracker({ token, order }: { token: string; order: TrackedOrder }) {
   const { store, cart } = useShop();
-  const issue = ["refunded", "partial_refund", "charged_back"].includes(order.paymentStatus ?? "");
+  const issue = ["refunded", "partial_refund", "charged_back", "late_payment"].includes(order.paymentStatus ?? "");
   const online = order.paymentMethod !== "whatsapp";
-  const live = useOrderStatus(token, online && !order.paid && !issue);
+  const live = useOrderStatus(token, online && !order.paid && !issue && order.paymentMethod !== "split");
   const paid = !issue && (order.paid || Boolean(live?.paid));
   const status = live?.status ?? order.status;
   const paymentStatus = live?.paymentStatus ?? order.paymentStatus;
@@ -60,7 +62,7 @@ export default function OrderTracker({ token, order }: { token: string; order: T
 
   // Pagou: o carrinho deste pedido já pode ser esvaziado.
   useEffect(() => {
-    if (paid) cart.clearCart();
+    if (paid && order.paymentMethod !== "split") cart.clearCart();
   }, [paid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const talk = whatsappUrl(store, `Olá! Fiz o pedido nº ${order.code} no site${paid ? " e o pagamento já foi aprovado" : ""}.`);
@@ -68,7 +70,7 @@ export default function OrderTracker({ token, order }: { token: string; order: T
   return (
     <main className="product-page order-page">
       <div className="order-card">
-        {paid && order.paymentMethod !== "store" && store.id === "fase-teen" && <MetaPurchase code={order.code} total={order.total} />}
+        {paid && order.paymentMethod !== "split" && order.paymentMethod !== "store" && store.id === "fase-teen" && <MetaPurchase code={order.code} total={order.total} />}
         <p className="eyebrow">PEDIDO Nº {order.code}</p>
         {issue ? <h1>{paymentStatus === "refunded" ? "Pagamento estornado" : "Pagamento em revisão"}</h1> : closed ? <h1>Prazo para pagamento encerrado</h1> : status === "cancelado" ? (
           <>
@@ -105,7 +107,7 @@ export default function OrderTracker({ token, order }: { token: string; order: T
             <h1>Pagamento aprovado!</h1>
             <p className="order-lead">Obrigado, {order.firstName}! Seu pedido já está {order.pickup ? "sendo separado para retirada" : "em preparação para envio"}. A gente te avisa pelo WhatsApp a cada etapa.</p>
           </>
-        ) : order.asaas ? (
+        ) : order.parts ? <OrderLinks parts={order.parts} /> : order.asaas ? (
           <>
             <h1>{closed ? "Prazo para pagamento encerrado" : "Aguardando pagamento"}</h1>
             <p className="order-lead">{closed

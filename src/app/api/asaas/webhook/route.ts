@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
-import { applyPayment, flagPaymentIssue, closeAsaasCheckout, getOrderByAsaasCheckout } from "@/db/orders";
+import { syncParts } from "@/lib/split-payments";
+import { findPaymentPart, applyPayment, flagPaymentIssue, closeAsaasCheckout, getOrderByAsaasCheckout } from "@/db/orders";
 import { approvedAsaasPix, asaasCardCharges, validAsaasWebhook } from "@/lib/asaas";
 import { reconcileAsaasOrder } from "@/lib/asaas-reconciliation";
 import { getStore } from "@/stores";
@@ -11,6 +12,27 @@ export async function POST(request: Request) {
 
   const payload = await request.json().catch(() => null);
   const event = payload?.event;
+  const session = payload?.checkout?.id ?? payload?.payment?.checkoutSession;
+  if (typeof session === "string" && session) {
+    const split = await findPaymentPart(session);
+    if (split) {
+      const part = split.paymentData?.parts?.find(p => p.id === session);
+      const lines = payload?.checkout?.items;
+      if (event === "CHECKOUT_PAID" && part && Array.isArray(lines) && lines.length === 1 &&
+          lines[0]?.quantity === 1 && Math.round(lines[0].value * 100) === part.cents) {
+        await syncParts(split, { id: session, status: "paid" });
+      } else if (event === "CHECKOUT_EXPIRED" || event === "CHECKOUT_CANCELED") {
+        await syncParts(split, { id: session, status: "expired" });
+      } else if (["CHECKOUT_PAID", "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"].includes(event)) {
+        await syncParts(split);
+      } else if (["PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED",
+        "PAYMENT_CHARGEBACK_DISPUTE", "PAYMENT_AWAITING_CHARGEBACK_REVERSAL"].includes(event)) {
+        await flagPaymentIssue(split, event.includes("REFUND") ? "partial_refund" : "charged_back");
+      }
+      revalidatePath("/", "layout");
+      return new Response(null, {status:200});
+    }
+  }
   if (["PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED",
       "PAYMENT_CHARGEBACK_DISPUTE", "PAYMENT_AWAITING_CHARGEBACK_REVERSAL", "PAYMENT_DELETED"].includes(event)) {
     const p = payload.payment;
