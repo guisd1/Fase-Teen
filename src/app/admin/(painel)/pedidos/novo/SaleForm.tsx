@@ -22,9 +22,13 @@ export default function SaleForm({ products, links }: { links:boolean; products:
   const [review, setReview] = useState(false);
   const [quote,setQuote] = useState<Review>();
   const matches = products.filter(p => normalize(withRef(p.name,p.reference)).includes(normalize(query.trim())));
-  const total = lines.reduce((sum,i) => sum + (links ? Math.round((i.method === "pix" ? product(i.id).pixPrice : product(i.id).price)*100) : i.cents) * i.qty, 0);
-  const problem = stockProblem(lines.map(i => ({ ...i, productId: i.id })), products);
   const product = (id: number) => products.find(p => p.id === id)!;
+  const total = lines.reduce((sum, line) => {
+    const p = product(line.id);
+    const price = links ? Math.round((line.method === "pix" ? p.pixPrice : p.price) * 100) : line.cents;
+    return sum + price * line.qty;
+  }, 0);
+  const problem = stockProblem(lines.map(i => ({ ...i, productId: i.id })), products);
   const choices = (p: Piece) => (p.sizes.length ? p.sizes.filter(s => !s.preorder).map(s => s.size) : [""])
     .flatMap(size => (p.colors.length ? p.colors : [""]).map(color => ({size,color,stock:variantStock(p,size,color)})))
     .filter(v => v.stock > 0);
