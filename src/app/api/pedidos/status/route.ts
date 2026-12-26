@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     code: order.code,
     status: order.status,
     paymentMethod: order.paymentMethod,
-    paymentStatus: order.paymentStatus,
+    paymentStatus: order.archived ? "expired" : order.paymentStatus,
     paid: Boolean(order.paidAt),
     total: order.total
   });

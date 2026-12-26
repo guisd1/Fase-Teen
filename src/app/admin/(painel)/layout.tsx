@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getStore } from "@/stores";
 import { requireAdmin } from "@/lib/auth";
-import { adminCountOrders } from "@/db/orders";
+import { adminOrderCounts } from "@/db/orders";
 import { adminCountPendingReviews } from "@/db/reviews";
 import { logout } from "../actions";
 import OrderNotifier from "@/components/admin/OrderNotifier";
@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   await requireAdmin();
   const store = getStore();
-  const [pending, pendingReviews] = await Promise.all([
-    adminCountOrders("pendente").catch(() => 0),
+  const [counts, pendingReviews] = await Promise.all([
+    adminOrderCounts(),
     adminCountPendingReviews().catch(() => 0)
   ]);
   return (
@@ -29,7 +29,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <Link href="/admin/estoque">Estoque</Link>
           <Link href="/admin/inicio">Página inicial</Link>
           <Link href="/admin/integracoes">Integrações</Link>
-          <Link href="/admin/pedidos">Pedidos {pending > 0 && <em className="admin-badge admin-badge-orders">{pending}</em>}</Link>
+          <Link href="/admin/pedidos">Pedidos {counts.preparing > 0 && <em title="Pagos em preparação" className="admin-badge admin-badge-orders">{counts.preparing}</em>}</Link>
           <Link href="/admin/carrinhos">Carrinhos abandonados</Link>
           <Link href="/admin/avise-me">Avise-me</Link>
           <Link href="/admin/cupons">Cupons</Link>
@@ -40,7 +40,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <Link href="/admin/avaliacoes">Avaliações {pendingReviews > 0 && <em className="admin-badge">{pendingReviews}</em>}</Link>
         </nav>
         <div className="admin-side-foot">
-          <OrderNotifier reconcilePayments={store.id === "fase-teen" && Boolean(process.env.ASAAS_API_KEY?.trim())} />
+          <OrderNotifier preparing={counts.preparing} archived={counts.archived} reconcilePayments={store.id === "fase-teen" && Boolean(process.env.ASAAS_API_KEY?.trim())} />
           <a href="/" target="_blank" rel="noopener">Ver loja ↗</a>
           <form action={logout}><button type="submit">Sair</button></form>
         </div>

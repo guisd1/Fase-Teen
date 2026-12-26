@@ -130,25 +130,40 @@ export async function findOrdersByCpfAndEmail(cpf: string, email: string) {
     .orderBy(desc(orders.id)).limit(20);
 }
 
-export async function adminGetOrder(id: number): Promise<OrderRow | null> {
+export async function adminGetOrder(id: number) {
   if (!hasDatabase()) return null;
-  const [row] = await getDb().select().from(orders).where(eq(orders.id, id));
+  const [row] = await getDb().select({ ...getTableColumns(orders), archived: expiredUnpaidOrder() }).from(orders).where(eq(orders.id, id));
   return row ?? null;
 }
 
-// Ambos os provedores persistem o vencimento do Pix em UTC, no formato ISO.
+// Pedidos antigos sem reserva podem não ter recebido o vencimento do provedor.
+// Arquivar pela janela da loja não cancela a cobrança nem impede confirmação posterior.
 const expiredUnpaidOrder = () => sql<boolean>`
   ${orders.status} = 'pendente' and ${orders.paidAt} is null
-  and ${orders.paymentMethod} <> 'whatsapp'
+  and ${orders.paymentMethod} in ('pix','card','split')
   and (
     coalesce(${orders.paymentStatus} in ('expired', 'cancelled'), false)
     or (
-      ${orders.paymentMethod} = 'pix'
+      ${orders.paymentMethod} in ('pix','card')
       and ${orders.paymentData}->>'reservedUntil' is null
-      and coalesce(${orders.paymentStatus} in ('pending', 'aguardando'), true)
-      and coalesce(${orders.paymentData}->>'pixExpiresAt' <= ${new Date().toISOString()}, false)
+      and not ${orders.stockApplied}
+      and coalesce(${orders.paymentStatus}, '') in ('','pending','aguardando')
+      and (
+        ${orders.createdAt} <= now() - interval '30 minutes'
+        or coalesce(${orders.paymentData}->>'pixExpiresAt' <= ${new Date().toISOString()}, false)
+      )
     )
   )`;
+
+export async function adminOrderCounts() {
+  if (!hasDatabase()) return { preparing: 0, archived: 0 };
+  const [counts] = await getDb().select({
+    preparing: sql<number>`count(*) filter (where ${orders.status} = 'preparacao'
+      and ${orders.paidAt} is not null and ${orders.paymentStatus} = 'approved')::int`,
+    archived: sql<number>`count(*) filter (where ${expiredUnpaidOrder()})::int`
+  }).from(orders);
+  return counts;
+}
 
 export async function adminListOrdersForPanel() {
   if (!hasDatabase()) return [];
@@ -239,9 +254,9 @@ export async function adminDeleteOrders(selection: OrderSelection[] | number) {
 
 // ---- Pagamento online (Mercado Pago) ----
 
-export async function getOrderByToken(token: string): Promise<OrderRow | null> {
+export async function getOrderByToken(token: string) {
   if (!hasDatabase() || !/^[0-9a-f]{32,64}$/.test(token)) return null;
-  const [row] = await getDb().select().from(orders).where(eq(orders.publicToken, token));
+  const [row] = await getDb().select({ ...getTableColumns(orders), archived: expiredUnpaidOrder() }).from(orders).where(eq(orders.publicToken, token));
   return row ?? null;
 }
 

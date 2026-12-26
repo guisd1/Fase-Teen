@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { listPendingAsaasOrders } from "@/db/orders";
+import { adminOrderCounts, listPendingAsaasOrders } from "@/db/orders";
 import { reconcileAsaasOrder } from "@/lib/asaas-reconciliation";
 import { isAdmin } from "@/lib/auth";
 import { getStore } from "@/stores";
@@ -21,6 +21,7 @@ export async function POST(request: Request) {
   const changed = results.filter(result => result.status === "fulfilled" && result.value).length;
   if (changed) revalidatePath("/", "layout");
   return Response.json({
+    counts: await adminOrderCounts(),
     changed,
     next: orders.length > batch.length ? batch.at(-1)?.id ?? null : null
   });

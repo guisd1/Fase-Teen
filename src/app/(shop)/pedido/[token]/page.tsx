@@ -23,7 +23,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         status: order.status,
         paymentMethod: order.paymentMethod,
         paid: Boolean(order.paidAt),
-        paymentStatus: order.paymentStatus,
+        paymentStatus: order.archived ? "expired" : order.paymentStatus,
         asaas: order.paymentData?.provider === "asaas" && !order.paymentData.asaasPix,
         items: order.items.map(i => ({ name: i.name, reference: i.reference ?? null, size: i.size, color: i.color, qty: i.qty, price: i.price, giftOriginalPrice: i.giftOriginalPrice, preorder: i.preorder })),
         subtotal: order.subtotal,
@@ -33,8 +33,8 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         total: order.total,
         pickup: order.deliveryMode === "pickup",
         trackingCode: order.trackingCode,
-        pix: order.paymentMethod === "pix" && order.paymentData?.pixCode ? { pixCode: order.paymentData.pixCode, pixQrBase64: order.paymentData.pixQrBase64, pixExpiresAt: order.paymentData.pixExpiresAt } : null,
-        checkoutUrl: order.paymentMethod === "card" || order.paymentData?.provider === "asaas" ? order.paymentData?.checkoutUrl ?? null : null
+        pix: !order.archived && order.paymentMethod === "pix" && order.paymentData?.pixCode ? { pixCode: order.paymentData.pixCode, pixQrBase64: order.paymentData.pixQrBase64, pixExpiresAt: order.paymentData.pixExpiresAt } : null,
+        checkoutUrl: !order.archived && (order.paymentMethod === "card" || order.paymentData?.provider === "asaas") ? order.paymentData?.checkoutUrl ?? null : null
       }}
     />
   );

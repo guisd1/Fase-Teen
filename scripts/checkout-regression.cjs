@@ -164,6 +164,33 @@ const unused=await o.adminGetOrder(empty.id)
 await Promise.all(unused.paymentData.parts.map(p=>split.syncParts(unused,{id:p.id,status:'expired'})))
 assert.equal((await o.adminGetOrder(empty.id)).paymentStatus,'expired')
 assert.equal((await pool.query('select sizes from products where id=$1',[multi.id])).rows[0].sizes[0].stock,4)
+const baseline=await o.adminOrderCounts()
+async function sample(paymentMethod,extra={},archived=false){
+  const [row]=await db.insert(require('../src/db/schema').orders).values({
+    code:crypto.randomUUID(),customerName:'Teste',customerPhone:'',deliveryMode:'pickup',
+    items:[],subtotal:10,total:10,paymentMethod,paymentStatus:'aguardando',
+    createdAt:new Date(Date.now()-3600000),...extra
+  }).returning()
+  assert.equal((await o.adminGetOrder(row.id)).archived,archived)
+  return row.id
+}
+const future=new Date(Date.now()+3600000).toISOString()
+await sample('pix',{paymentData:{pixExpiresAt:future}},true)
+await sample('card',{},true)
+await sample('whatsapp')
+await sample('pix',{createdAt:new Date()})
+await sample('pix',{paymentData:{reservedUntil:future}})
+await sample('split',{paymentStatus:'partial'})
+await sample('card',{paymentStatus:'processing'})
+await sample('card',{status:'preparacao'})
+const settled={status:'preparacao',paidAt:new Date(),paymentStatus:'approved'}
+const preparingId=await sample('card',settled)
+await sample('pix',{...settled,status:'entregue'})
+await sample('card',{...settled,paymentStatus:'refunded'})
+assert.deepEqual(await o.adminOrderCounts(),{preparing:baseline.preparing+1,archived:baseline.archived+2})
+await o.adminSetOrderStatus(preparingId,'enviado')
+assert.equal((await o.adminOrderCounts()).preparing,baseline.preparing)
+console.log('OK: contagem e arquivamento')
 console.log('OK: 4 partes, cupom, eventos simultâneos, parcial, renovação e baixa única')
 console.log('OK: venda presencial, reserva online, repetição e cancelamento')
 console.log('OK: estoque, repetição, cupom, e-mail, estorno, Pix, cartão e 20.000 valores')

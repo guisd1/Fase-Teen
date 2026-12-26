@@ -24,7 +24,7 @@ const deviceName = () => {
   return `${os} • ${browser}`;
 };
 
-export default function OrderNotifier({ reconcilePayments }: { reconcilePayments: boolean }) {
+export default function OrderNotifier({ reconcilePayments, preparing, archived }: { reconcilePayments: boolean; preparing: number; archived: number }) {
   const router = useRouter();
   useEffect(() => {
     if (!reconcilePayments) return;
@@ -42,7 +42,7 @@ export default function OrderNotifier({ reconcilePayments }: { reconcilePayments
         if (!response.ok || controller.signal.aborted) return;
         const result = await response.json();
         cursor = result.next;
-        if (result.changed || result.confirmed) router.refresh();
+        if (result.changed || result.confirmed || (result.counts && (result.counts.preparing !== preparing || result.counts.archived !== archived))) router.refresh();
       } catch {
         // Nova tentativa no próximo ciclo.
       } finally {
@@ -57,7 +57,7 @@ export default function OrderNotifier({ reconcilePayments }: { reconcilePayments
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", reconcile);
     };
-  }, [reconcilePayments, router]);
+  }, [reconcilePayments, router, preparing, archived]);
   const [state, setState] = useState<State>("loading");
   const [error, setError] = useState("");
   const [tested, setTested] = useState(false);

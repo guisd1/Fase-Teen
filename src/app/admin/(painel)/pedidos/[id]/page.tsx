@@ -22,7 +22,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const store = getStore();
   const phone = customerWhatsapp(order.customerPhone);
   const notifyUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(statusMessage(store, order))}` : null;
-  const payment = paymentSummary(order);
+  const payment = order.archived ? { label: "Prazo encerrado", ok: false } : paymentSummary(order);
   const a = order.address;
   const s = order.shipping;
   const sender = order.deliveryMode === "delivery" ? await getLabelSender() : null;
@@ -35,7 +35,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <h1>Pedido nº {order.code}</h1>
           <p>
             {order.createdAt.toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short", timeZone: "America/Sao_Paulo" })}
-            {" • "}<span className={`admin-status status-${order.status}`}>{STATUS_LABELS[order.status]}</span>
+            {" • "}<span className={`admin-status status-${order.status}`}>{order.archived ? "Arquivado" : STATUS_LABELS[order.status]}</span>
           </p>
         </div>
         {!isOpenPayment(order) && <DeleteButton
@@ -47,7 +47,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
       {order.paymentData?.stockConflict && <p role="alert">Pagamento recebido sem estoque disponível. Confira o pedido antes de enviar.</p>}
       {order.paymentData?.pendingMail?.length ? <p>Confirmação por e-mail pendente.</p> : null}
-      {isOpenPayment(order) ? <p>Pagamento em aberto. {order.paymentData?.reservedUntil && "Estoque reservado até a confirmação ou encerramento da cobrança."}</p> : <OrderStatusPanel id={order.id} status={order.status} notifyUrl={notifyUrl} />}
+      {order.archived ? <p>Prazo de pagamento encerrado. Pedido arquivado sem confirmação de pagamento.</p> : isOpenPayment(order) ? <p>Pagamento em aberto. {order.paymentData?.reservedUntil && "Estoque reservado até a confirmação ou encerramento da cobrança."}</p> : <OrderStatusPanel id={order.id} status={order.status} notifyUrl={notifyUrl} />}
 
       <section className="admin-card">
         <h2>Itens</h2>
@@ -95,7 +95,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               </>}
             </p>
           )}
-          {order.paymentMethod !== "split" && order.paymentMethod !== "whatsapp" && !order.paidAt && (
+          {!order.archived && order.paymentMethod !== "split" && order.paymentMethod !== "whatsapp" && !order.paidAt && (
             <p className="admin-hint">Pedido pago online só entra em preparação sozinho quando o serviço de pagamento aprova. Se o cliente não pagar, cancele.</p>
           )}
           <h2 style={{ marginTop: 18 }}>Cliente</h2>
