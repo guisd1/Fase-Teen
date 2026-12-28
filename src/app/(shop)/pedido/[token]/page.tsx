@@ -1,3 +1,4 @@
+import { orderTracking } from "@/lib/order-messages";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getOrderByToken } from "@/db/orders";
@@ -32,7 +33,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         freight: order.freight,
         total: order.total,
         pickup: order.deliveryMode === "pickup",
-        trackingCode: order.trackingCode,
+        tracking: orderTracking(order),
         pix: !order.archived && order.paymentMethod === "pix" && order.paymentData?.pixCode ? { pixCode: order.paymentData.pixCode, pixQrBase64: order.paymentData.pixQrBase64, pixExpiresAt: order.paymentData.pixExpiresAt } : null,
         checkoutUrl: !order.archived && (order.paymentMethod === "card" || order.paymentData?.provider === "asaas") ? order.paymentData?.checkoutUrl ?? null : null
       }}

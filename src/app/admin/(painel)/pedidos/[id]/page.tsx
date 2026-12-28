@@ -5,7 +5,7 @@ import { adminGetOrder, isOpenPayment } from "@/db/orders";
 import { getStore } from "@/stores";
 import { formatCep, money } from "@/lib/format";
 import { STATUS_LABELS } from "@/lib/order-status";
-import { customerWhatsapp, statusMessage, trackingUrl } from "@/lib/order-messages";
+import { customerWhatsapp, statusMessage, orderTracking } from "@/lib/order-messages";
 import { paymentMethodLabel, paymentSummary } from "@/lib/payment-labels";
 import { SOURCE_LABELS } from "@/lib/traffic-source";
 import OrderStatusPanel from "@/components/admin/OrderStatusPanel";
@@ -20,6 +20,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const order = Number.isInteger(id) ? await adminGetOrder(id) : null;
   if (!order) notFound();
   const store = getStore();
+  const tracking = orderTracking(order);
   const phone = customerWhatsapp(order.customerPhone);
   const notifyUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(statusMessage(store, order))}` : null;
   const payment = order.archived ? { label: "Prazo encerrado", ok: false } : paymentSummary(order);
@@ -139,10 +140,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <form action={saveOrderNotes.bind(null, order.id)}>
           {order.deliveryMode === "delivery" && (
             <label>Código de rastreio
-              <input name="trackingCode" defaultValue={order.trackingCode ?? ""} placeholder="Ex.: AB123456789BR" />
+              <input name="trackingCode" defaultValue={tracking?.code ?? ""} placeholder="Ex.: AB123456789BR" />
             </label>
           )}
-          {order.trackingCode && <p className="admin-hint"><a href={trackingUrl(order.trackingCode)} target="_blank" rel="noopener">Acompanhar rastreio ↗</a></p>}
+          {tracking && <p className="admin-hint"><a href={tracking.url} target="_blank" rel="noopener">Acompanhar rastreio ↗</a></p>}
           <label>Anotações (só aparecem aqui)
             <textarea name="adminNotes" rows={3} defaultValue={order.adminNotes ?? ""} placeholder="Forma de pagamento, combinados com o cliente..." />
           </label>

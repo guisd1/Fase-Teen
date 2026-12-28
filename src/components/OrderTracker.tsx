@@ -4,7 +4,7 @@ import OrderLinks from "./OrderLinks";
 import { useEffect } from "react";
 import Link from "next/link";
 import { money } from "@/lib/format";
-import { trackingUrl } from "@/lib/order-messages";
+import type { orderTracking } from "@/lib/order-messages";
 import { hasWhatsapp, whatsappUrl } from "@/lib/whatsapp";
 import { MetaPurchase } from "./MetaPixel";
 import PixPayment, { useOrderStatus, type PixData } from "./PixPayment";
@@ -26,7 +26,7 @@ export interface TrackedOrder {
   freight: number;
   total: number;
   pickup: boolean;
-  trackingCode: string | null;
+  tracking: ReturnType<typeof orderTracking>;
   pix: PixData | null;
   checkoutUrl: string | null;
 }
@@ -90,12 +90,12 @@ export default function OrderTracker({ token, order }: { token: string; order: T
                 ? `${order.firstName}, seu pedido já está separado esperando por você na loja.`
                 : `${order.firstName}, seu pedido já está a caminho.`}
             </p>
-            {!order.pickup && order.trackingCode && (
+            {!order.pickup && order.tracking ? (
               <p className="order-tracking">
-                Código de rastreio: <strong>{order.trackingCode}</strong>{" "}
-                <a href={trackingUrl(order.trackingCode)} target="_blank" rel="noopener">Acompanhar entrega</a>
+                Código de rastreio: <strong>{order.tracking.code}</strong>{" "}
+                <a href={order.tracking.url} target="_blank" rel="noopener noreferrer">Rastrear entrega · {order.tracking.carrier}</a>
               </p>
-            )}
+            ) : !order.pickup ? <p className="order-tracking">O código de rastreio aparecerá aqui assim que estiver disponível.</p> : null}
           </>
         ) : status === "preparacao" ? (
           <>
