@@ -1,3 +1,4 @@
+import { jtQuotes, JT_DIRECT } from "./jt-express";
 import { directQuotes } from "./correios";
 import { getShippingInfo } from "@/db/products";
 import { getPaymentFees } from "@/db/settings";
@@ -69,7 +70,7 @@ function doQuote(token: string, payload: unknown) {
  * Usada pelo carrinho e, de novo, ao gravar um pedido pago online (o valor do
  * frete que o navegador manda nunca é usado para cobrar).
  */
-async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: unknown }[]) {
+async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: unknown }[], checkout = false) {
   const origin = cleanCep(process.env.STORE_ORIGIN_POSTAL_CODE);
   const services = String(process.env.MELHOR_ENVIO_SERVICES || "").trim();
   if (origin.length !== 8) throw new QuoteError(500, "Frete ainda não configurado: STORE_ORIGIN_POSTAL_CODE ausente ou inválido.");
@@ -115,11 +116,12 @@ async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: u
     payload.services = [...ids].join(",");
   }
 
-  const [me, direct] = await Promise.allSettled([
+  const [me, direct, jt] = await Promise.allSettled([
     partnerQuotes(payload, includeJT),
-    includeJT ? directQuotes(origin, destination, payloadProducts) : Promise.resolve([])
+    includeJT ? directQuotes(origin, destination, payloadProducts) : Promise.resolve([]),
+    checkout && includeJT ? jtQuotes(origin, destination, payloadProducts) : Promise.resolve([])
   ]);
-  const own = direct.status === "fulfilled" ? direct.value : [];
+  const own = [...(direct.status === "fulfilled" ? direct.value : []), ...(jt.status === "fulfilled" ? jt.value : [])];
   if (me.status === "rejected" && !own.length) throw me.reason;
   const data = [...(me.status === "fulfilled" ? quoteList(me.value) : []), ...own];
   return { data, payload, destination };
@@ -169,11 +171,14 @@ async function partnerQuotes(payload: Record<string, unknown>, includeJT: boolea
  * inteiro. `cost` é o valor da transportadora, sem a taxa.
  */
 export async function quoteShipping(postalCode: unknown, items: { id: unknown; quantity: unknown }[]) {
-  const [{ data, payload, destination }, fees] = await Promise.all([fetchQuote(postalCode, items), getPaymentFees()]);
+  const [{ data, payload, destination }, fees] = await Promise.all([fetchQuote(postalCode, items, true), getPaymentFees()]);
   const options = normalizeQuotes(data).filter((o,i,all) =>
-    !all.some((other,j) => j < i && other.company.toLowerCase() === o.company.toLowerCase()
+    !all.some((other,j) => j < i && (
+      (o.id === JT_DIRECT && other.id === JT_STANDARD) ||
+      (o.id === JT_STANDARD && other.id === JT_DIRECT) ||
+      (other.company.toLowerCase() === o.company.toLowerCase()
       && other.service.toLowerCase() === o.service.toLowerCase()
-      && (o.id.startsWith("correios-") !== other.id.startsWith("correios-")))
+      && (o.id.startsWith("correios-") !== other.id.startsWith("correios-")))))
   ).map(o => ({
     ...o,
     price: withFee(o.price, fees.cardPercent),

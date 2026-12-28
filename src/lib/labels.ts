@@ -1,3 +1,4 @@
+import { JT_DIRECT } from "./jt-express";
 import { eq, and, or, isNull, sql } from "drizzle-orm";
 import { orders } from "@/db/schema";
 import { getDb } from "@/db/client";
@@ -91,6 +92,7 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
   const wasPaid = label?.status === "paid";
 
   if (!label) {
+    if (order.shipping?.serviceId === JT_DIRECT || serviceId === JT_DIRECT) throw new Error("Use o Portal VIP da J&T para esta remessa.");
     const sender = checkSender(await getLabelSender());
     const cpf = cleanCpf(document || order.customerDocument);
     if (!isValidCpf(cpf)) throw new Error("Informe o CPF da cliente (ela precisa ter informado no pedido ou você pode pedir pelo WhatsApp).");

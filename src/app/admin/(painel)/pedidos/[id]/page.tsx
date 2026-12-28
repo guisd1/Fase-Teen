@@ -1,3 +1,5 @@
+import JtShipment from "@/components/admin/JtShipment";
+import { JT_DIRECT } from "@/lib/jt-express";
 import OrderLinks from "@/components/OrderLinks";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -125,7 +127,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       </div>
 
       {order.deliveryMode === "delivery" && (
-        <LabelPanel
+        s?.serviceId === JT_DIRECT && (!order.label || order.label.status === "canceled") ? (
+          <JtShipment id={id} tracking={tracking?.code} />
+        ) : <LabelPanel
           orderId={order.id}
           label={order.label ?? null}
           customerDocument={order.customerDocument ?? null}

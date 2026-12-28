@@ -668,6 +668,29 @@ export async function labelOptionsAction(orderId: number) {
   }
 }
 
+export async function testJtAction(cep: string) {
+  await requireAdmin();
+  const origin = (process.env.STORE_ORIGIN_POSTAL_CODE || "").replace(/\D/g, "");
+  if (!/^\d{8}$/.test(cep) || origin.length !== 8) return "Confira os CEPs de origem e destino.";
+  const { jtQuotes } = await import("@/lib/jt-express");
+  try {
+    const [q] = await jtQuotes(origin, cep, [{weight:0.5,quantity:1,insurance_value:150}], true);
+    if (q) return "J&T EZ · " + q.price.toLocaleString("pt-BR", {style:"currency",currency:"BRL"}) + " · " + q.delivery_time + " dia(s) úteis";
+  } catch { return "Falha na consulta. Confira as credenciais e as permissões da J&T."; }
+  return "Nenhuma tarifa válida. Confira a cobertura do CEP e a modalidade EZ do contrato.";
+}
+
+export async function trackJtAction(id: number) {
+  await requireAdmin();
+  const { JT_DIRECT, jtTracking } = await import("@/lib/jt-express");
+  const { adminGetOrder } = await import("@/db/orders");
+  const order = await adminGetOrder(id);
+  if (order?.shipping?.serviceId !== JT_DIRECT || !order.trackingCode) return "Salve o código de rastreio primeiro.";
+  try {
+    return await jtTracking(order.trackingCode) || "Sem movimentações para esse código.";
+  } catch { return "Não foi possível consultar a J&T agora."; }
+}
+
 export async function testCorreiosAction(cep: string) {
   await requireAdmin();
   const origin = (process.env.STORE_ORIGIN_POSTAL_CODE || "").replace(/\D/g, "");

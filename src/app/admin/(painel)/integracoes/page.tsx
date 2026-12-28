@@ -1,4 +1,5 @@
-import CorreiosTest from "@/components/admin/CorreiosTest";
+import { jtEnabled, jtReady } from "@/lib/jt-express";
+import ShippingTest from "@/components/admin/ShippingTest";
 import { directEnabled, correiosReady } from "@/lib/correios";
 import { getStore } from "@/stores";
 import { blobMode } from "@/lib/blob";
@@ -77,12 +78,19 @@ export default async function IntegrationsPage({ searchParams }: {
         </p>
       </section>
 
+      {store.id === "fase-teen" && <section className="admin-card" id="jt-express">
+        <h2>J&amp;T Express · Contrato próprio</h2>
+        <p>{jtEnabled() ? "Cotação direta habilitada" : jtReady() ? "Credenciais cadastradas · Cotação desativada" : "Aguardando credenciais da API"}</p>
+        <p>Configure JT_CUSTOMER_CODE, JT_API_ACCOUNT, JT_API_PASSWORD e JT_PRIVATE_KEY como segredos na Vercel. Use a senha da API.</p>
+        <p>Confirme o serviço EZ, compare o teste com o contrato e valide a emissão manual no <a href="https://vip.jtjms-br.com/" target="_blank" rel="noopener noreferrer">Portal VIP</a> antes de definir JT_ATIVO como true e publicar novamente.</p>
+        {jtReady() && <ShippingTest jt />}
+      </section>}
       {getStore().id === "fase-teen" && <section className="admin-card" id="correios">
         <h2>Correios · Contrato próprio</h2>
         <p>{directEnabled() ? "Habilitado para cotação" : correiosReady() ? "Configurado e desativado" : "Aguardando credenciais do contrato"}</p>
         <p>Configure CORREIOS_USUARIO, CORREIOS_CODIGO_API, CORREIOS_CARTAO e os códigos de serviço CORREIOS_PAC ou CORREIOS_SEDEX na Vercel. Para ativar, defina CORREIOS_ATIVO como true e publique novamente.</p>
         <p>A loja compara tarifas da mesma modalidade. Na emissão direta, use o remetente cadastrado abaixo e a chave da NF-e.</p>
-        {correiosReady() && <CorreiosTest />}
+        {correiosReady() && <ShippingTest />}
       </section>}
       <section className="admin-card" id="melhor-envio">
         <div className="admin-integration-head">
