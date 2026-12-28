@@ -668,10 +668,20 @@ export async function labelOptionsAction(orderId: number) {
   }
 }
 
-export async function buyLabelAction(orderId: number, serviceId: string, document: string): Promise<{ error?: string }> {
+export async function testCorreiosAction(cep: string) {
+  await requireAdmin();
+  const origin = (process.env.STORE_ORIGIN_POSTAL_CODE || "").replace(/\D/g, "");
+  if (!/^\d{8}$/.test(cep) || origin.length !== 8) return "Confira os CEPs de origem e destino.";
+  const { directQuotes } = await import("@/lib/correios");
+  const quotes = await directQuotes(origin, cep, [{width:16, length:22, height:5, weight:0.5, quantity:1}], true);
+  return quotes.map(q => q.name + " " + q.price.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) + " em " + q.delivery_time + " dia(s) úteis").join(" · ")
+    || "Sem cotação. Confira as credenciais, as permissões de preço e prazo e os serviços disponíveis para o CEP.";
+}
+
+export async function buyLabelAction(orderId: number, serviceId: string, document: string, invoice = "", expectedPrice?: number): Promise<{ error?: string }> {
   await requireAdmin();
   try {
-    await buyLabel(orderId, serviceId, document);
+    await buyLabel(orderId, serviceId, document, invoice, expectedPrice);
   } catch (error) {
     revalidatePath(`/admin/pedidos/${orderId}`);
     return labelError(error);

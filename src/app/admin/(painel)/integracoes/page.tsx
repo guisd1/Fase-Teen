@@ -1,3 +1,5 @@
+import CorreiosTest from "@/components/admin/CorreiosTest";
+import { directEnabled, correiosReady } from "@/lib/correios";
 import { getStore } from "@/stores";
 import { blobMode } from "@/lib/blob";
 import { melhorEnvioStatus } from "@/lib/melhor-envio";
@@ -75,6 +77,13 @@ export default async function IntegrationsPage({ searchParams }: {
         </p>
       </section>
 
+      {getStore().id === "fase-teen" && <section className="admin-card" id="correios">
+        <h2>Correios · Contrato próprio</h2>
+        <p>{directEnabled() ? "Habilitado para cotação" : correiosReady() ? "Configurado e desativado" : "Aguardando credenciais do contrato"}</p>
+        <p>Configure CORREIOS_USUARIO, CORREIOS_CODIGO_API, CORREIOS_CARTAO e os códigos de serviço CORREIOS_PAC ou CORREIOS_SEDEX na Vercel. Para ativar, defina CORREIOS_ATIVO como true e publique novamente.</p>
+        <p>A loja compara tarifas da mesma modalidade. Na emissão direta, use o remetente cadastrado abaixo e a chave da NF-e.</p>
+        {correiosReady() && <CorreiosTest />}
+      </section>}
       <section className="admin-card" id="melhor-envio">
         <div className="admin-integration-head">
           <h2>Melhor Envio</h2>

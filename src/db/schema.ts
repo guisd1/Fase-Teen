@@ -161,6 +161,7 @@ export interface OrderShipping {
 
 /** Etiqueta comprada no Melhor Envio pelo painel. */
 export interface OrderLabel {
+  provider?: "correios";
   /** Id da etiqueta no Melhor Envio. */
   id: string;
   protocol: string | null;

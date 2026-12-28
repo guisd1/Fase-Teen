@@ -1,3 +1,4 @@
+import { directQuotes } from "./correios";
 import { getShippingInfo } from "@/db/products";
 import { getPaymentFees } from "@/db/settings";
 import { withFee } from "@/lib/pricing";
@@ -114,6 +115,17 @@ async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: u
     payload.services = [...ids].join(",");
   }
 
+  const [me, direct] = await Promise.allSettled([
+    partnerQuotes(payload, includeJT),
+    includeJT ? directQuotes(origin, destination, payloadProducts) : Promise.resolve([])
+  ]);
+  const own = direct.status === "fulfilled" ? direct.value : [];
+  if (me.status === "rejected" && !own.length) throw me.reason;
+  const data = [...(me.status === "fulfilled" ? quoteList(me.value) : []), ...own];
+  return { data, payload, destination };
+}
+
+async function partnerQuotes(payload: Record<string, unknown>, includeJT: boolean) {
   let token: string;
   try {
     token = await getAccessToken(false);
@@ -148,7 +160,7 @@ async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: u
       jt.company = { ...jt.company, name: "J&T Express" };
     }
   }
-  return { data, payload, destination };
+  return data;
 }
 
 /**
@@ -158,7 +170,11 @@ async function fetchQuote(postalCode: unknown, items: { id: unknown; quantity: u
  */
 export async function quoteShipping(postalCode: unknown, items: { id: unknown; quantity: unknown }[]) {
   const [{ data, payload, destination }, fees] = await Promise.all([fetchQuote(postalCode, items), getPaymentFees()]);
-  const options = normalizeQuotes(data).map(o => ({
+  const options = normalizeQuotes(data).filter((o,i,all) =>
+    !all.some((other,j) => j < i && other.company.toLowerCase() === o.company.toLowerCase()
+      && other.service.toLowerCase() === o.service.toLowerCase()
+      && (o.id.startsWith("correios-") !== other.id.startsWith("correios-")))
+  ).map(o => ({
     ...o,
     price: withFee(o.price, fees.cardPercent),
     pixPrice: withFee(o.price, fees.pixPercent),

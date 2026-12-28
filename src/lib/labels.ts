@@ -1,3 +1,7 @@
+import { eq, and, or, isNull, sql } from "drizzle-orm";
+import { orders } from "@/db/schema";
+import { getDb } from "@/db/client";
+import { prePost, labelPdf, postalStatus } from "./correios";
 import { isPaymentIssue } from "./payment-labels";
 /*
   Etiquetas do Melhor Envio pelo painel:
@@ -78,11 +82,12 @@ function checkSender(s: LabelSender | null): LabelSender {
  * Compra a etiqueta (ou continua uma compra que parou no meio).
  * `document` é o CPF da cliente, quando o pedido não tem.
  */
-export async function buyLabel(orderId: number, serviceId: string, document?: string) {
+export async function buyLabel(orderId: number, serviceId: string, document?: string, invoice = "", expectedPrice?: number) {
   let order = await loadOrder(orderId);
   if (isPaymentIssue(order.paymentStatus) || order.paymentData?.stockConflict ||
       (order.paymentMethod !== "whatsapp" && !order.paidAt)) throw new Error("Confira o pagamento e o estoque antes de gerar a etiqueta.");
   let label = order.label && order.label.status !== "canceled" ? order.label : null;
+  if (label?.provider === "correios") throw new Error("Este pedido já tem pré-postagem nos Correios.");
   const wasPaid = label?.status === "paid";
 
   if (!label) {
@@ -98,6 +103,28 @@ export async function buyLabel(orderId: number, serviceId: string, document?: st
       throw new Error(`O Melhor Envio dividiu este pedido em ${option.packages.length} caixas. Compre essa etiqueta direto no site do Melhor Envio (uma por caixa).`);
     }
     const box = option.packages[0];
+    if (option.id.startsWith("correios-")) {
+      if (option.price !== expectedPrice) throw new Error("Valor atualizado. Consulte as tarifas novamente.");
+      if (!/^\d{44}$/.test(invoice) || invoice.slice(20,22) !== "55") throw new Error("Informe a chave de 44 dígitos da NF-e.");
+      if (digits(sender.postalCode) !== digits(process.env.STORE_ORIGIN_POSTAL_CODE)) throw new Error("O CEP do remetente difere da origem cotada.");
+      const claim: OrderLabel = { provider:"correios", id:crypto.randomUUID(), status:"creating", protocol:null,
+        company:option.company, service:option.service, price:option.price, tracking:null, createdAt:new Date().toISOString() };
+      const [locked] = await getDb().update(orders).set({label:claim}).where(and(eq(orders.id,order.id),
+        or(isNull(orders.label),sql`${orders.label}->>'status' = 'canceled'`))).returning({id:orders.id});
+      if (!locked) throw new Error("Etiqueta em andamento. Atualize o pedido.");
+      try {
+        const created = await prePost(order,sender,cpf,option.id,box,invoice);
+        const next = {...claim,...created, protocol:created.id, status:"generated"};
+        await saveLabel(order,next);
+        return next;
+      } catch (error) {
+        // Em caso de timeout a pré-postagem pode existir. Não repetir automaticamente.
+        if (error instanceof Error && /HTTP (400|401|403|422)\b|recusaram a autenticação/.test(error.message)) {
+          await getDb().update(orders).set({label:order.label}).where(and(eq(orders.id,order.id),sql`${orders.label}->>'id' = ${claim.id}`));
+        }
+        throw error;
+      }
+    }
     const a = order.address!;
     const store = getStore();
     const insurance = Math.round(order.items.reduce((s, i) => s + (i.giftOriginalPrice ?? i.price) * i.qty, 0) * 100) / 100;
@@ -169,6 +196,7 @@ export async function printLabel(orderId: number) {
   if (!["paid", "pending", "generated", "received", "posted", "delivered"].includes(label.status)) {
     throw new Error(`A etiqueta ainda não está disponível para impressão (status: ${label.status}).`);
   }
+  if (label.provider === "correios") return labelPdf(label.id);
   // A impressão consulta o envio diretamente, mesmo quando o rastreio ainda mostra "released".
   const result = await meApi<{ url?: string; message?: string }>("/me/shipment/print", { mode: "public", orders: [label.id] });
   if (!result?.url) throw new Error(result?.message || "O Melhor Envio não devolveu o link da etiqueta.");
@@ -180,6 +208,12 @@ export async function refreshLabel(orderId: number) {
   const order = await loadOrder(orderId);
   const label = order.label;
   if (!label) return null;
+  if (label.provider === "correios") {
+    if (label.status === "creating") throw new Error("Confira a pré-postagem no portal dos Correios antes de tentar novamente.");
+    const next = {...label,...await postalStatus(label.id,label.tracking,label.status)};
+    await saveLabel(order,next);
+    return next;
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const r = await meApi<any>("/me/shipment/tracking", { orders: [label.id] });
   const info = r?.[label.id] ?? (Array.isArray(r) ? r[0] : r);
@@ -198,6 +232,7 @@ export async function cancelLabel(orderId: number) {
   const order = await loadOrder(orderId);
   const label = order.label;
   if (!label || label.status === "canceled") throw new Error("Não há etiqueta para cancelar.");
+  if (label.provider === "correios") throw new Error("Cancele pelo portal dos Correios.");
   if (label.status === "cart") {
     await meApi(`/me/cart/${label.id}`, undefined, "DELETE").catch(() => {});
   } else {

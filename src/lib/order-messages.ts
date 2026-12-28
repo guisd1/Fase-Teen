@@ -1,7 +1,7 @@
 import type { OrderRow, OrderStatus } from "@/db/schema";
 import type { StoreConfig } from "@/stores/types";
 
-export const trackingUrl = (code: string) => `https://melhorrastreio.com.br/rastreio/${encodeURIComponent(code)}`;
+export const trackingUrl = (code: string) => /^[A-Z]{2}\d{9}BR$/.test(code) ? `https://rastreamento.correios.com.br/app/index.php?objetos=${encodeURIComponent(code)}` : `https://melhorrastreio.com.br/rastreio/${encodeURIComponent(code)}`;
 
 /** Número do cliente no formato do wa.me (com DDI 55). Null se não parecer um celular/telefone brasileiro. */
 export function customerWhatsapp(phone: string) {
