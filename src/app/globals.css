@@ -172,6 +172,10 @@ img { max-width: 100%; display: block; }
   max-width: 1220px; margin: 0 auto; padding: 23px 22px 8px;
   display: grid; grid-template-columns: repeat(4,1fr); gap: 18px;
 }
+.gift-terms { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+@media (min-width: 1024px) {
+  .benefits:has(> h2) { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+}
 .benefits h2 { grid-column: 1 / -1; font-family: var(--font-heading); font-size: clamp(20px, 2.4vw, 28px); }
 .benefits > div {
   display: flex; gap: 12px; align-items: flex-start; padding: 15px 14px; border: 1px solid var(--line);

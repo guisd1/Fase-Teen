@@ -9,7 +9,7 @@ import { Icon } from "./Icons";
 import { optimized } from "@/lib/image";
 import { discountedFreight, flashLive } from "@/lib/promotions";
 import { useShop } from "./ShopShell";
-import { giftTier } from "@/lib/gift";
+import { giftOffers } from "@/lib/store-benefits";
 import { isPreorder, PREORDER_DAYS } from "@/lib/preorder";
 import { CartFlashNote } from "./Countdown";
 
@@ -48,9 +48,8 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
 }) {
   const { items, gift, deliveryMode, selectedShipping } = cart;
   const { promotions: { flash, gifts }, products, now, onlinePayments } = useShop();
-  const giftPromotion = [...gifts].sort((a, b) => a.minSubtotal - b.minSubtotal)
-    .find(tier => Math.round(tier.minSubtotal * 100) > Math.round(cart.pixSubtotal * 100)) ?? giftTier(gifts, cart.pixSubtotal);
-  const giftProduct = giftPromotion && products.find(p => p.id === giftPromotion.productId);
+  const nextGift = giftOffers(gifts, products, items.map(i => ({ ...i, productId: i.id })))
+    .find(tier => Math.round(tier.minSubtotal * 100) > Math.round(cart.pixSubtotal * 100));
   const subtotal = onlinePayments ? cart.pixSubtotal : cart.subtotal;
   const discount = onlinePayments ? cart.pixDiscount : cart.discount;
   const freight = onlinePayments ? cart.pixFreight : cart.freight;
@@ -66,9 +65,9 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
           <div className="drawer-head">
             <div className="cart-drawer-heading">
               <h3>Seu carrinho</h3>
-              {giftPromotion && giftProduct && (
-                <p className="cart-gift-offer">Ganhe {giftProduct.name} a partir de {money(giftPromotion.minSubtotal)}.</p>
-              )}
+              {nextGift ? (
+                <p className="cart-gift-offer">Ganhe {nextGift.name} {nextGift.range} em peças pelo preço Pix antes de cupons.{gift && " Substitui o brinde atual."}</p>
+              ) : gift && <p className="cart-gift-offer">Seu brinde é {gift.product.name}.</p>}
             </div>
             <button className="close-btn" type="button" onClick={onClose}>×</button>
           </div>
@@ -78,7 +77,7 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
               <p aria-live="polite">
                 {cart.shippingDiscountPercent
                   ? <>Você ganhou <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong>!</>
-                  : <>Faltam <strong>{money(cart.missingForShippingDiscount)}</strong> para ganhar <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong>.</>}
+                  : <>Faltam <strong>{money(cart.missingForShippingDiscount)}</strong> em peças pelo preço de cartão após cupons para ganhar <strong>{String(cart.shippingDiscount.percent).replace(".", ",")}% de desconto no frete</strong>.</>}
               </p>
               <progress className="free-shipping-bar" aria-label="Progresso para o desconto no frete"
                 max={cart.shippingDiscount.minSubtotal} value={Math.min(cart.qualifyingSubtotal, cart.shippingDiscount.minSubtotal)} />
@@ -173,7 +172,7 @@ export default function CartDrawer({ cart, open, onClose, onCheckout, cepInputRe
                       >
                         <div>
                           <strong>{o.company}{o.service ? ` • ${o.service}` : ""}</strong>
-                          <small>{o.deliveryTime ? `Prazo estimado: ${o.deliveryTime} dias úteis` : "Prazo não informado"}</small>
+                          <small>{o.deliveryTime ? `Prazo estimado: ${o.deliveryTime} dias úteis após a postagem` : "Prazo não informado"}</small>
                         </div>
                         <span className="shipping-price">{discounted < price && <><s>{money(price)}</s>{" "}</>}{money(discounted)}</span>
                       </button>

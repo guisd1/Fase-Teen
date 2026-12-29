@@ -52,13 +52,13 @@ const faseTeen: StoreConfig = {
   commerce: {
     installments: 3,
     maxInstallments: 18,
-    shippingNote: "Enviado em até 3 dias úteis.",
+    shippingNote: "Postagem em até 3 dias úteis após a confirmação do pagamento.",
     sizeChartNote: "Confira as medidas antes de comprar. Se o tamanho não servir, você pode trocar por outro em até 7 dias após receber (o frete da troca é por conta da cliente).",
     returnDays: 7
   },
 
   texts: {
-    topbar: "NOVA COLEÇÃO NO AR • ENVIO PARA TODO O BRASIL • POSTAGEM EM ATÉ 3 DIAS ÚTEIS",
+    topbar: "ENVIO PARA TODO O BRASIL • POSTAGEM EM ATÉ 3 DIAS ÚTEIS OU 7 DIAS ÚTEIS NA PRÉ-VENDA",
     nav: { home: "Início", news: "Lançamentos", collection: "Coleção", about: "A marca" },
     hero: {
       eyebrow: "NOVA COLEÇÃO • FASE TEEN",
@@ -73,12 +73,7 @@ const faseTeen: StoreConfig = {
       cardCaption: "Moda teen feminina"
     },
     benefitsTitle: "Benefícios especiais de lançamento",
-    benefits: [
-      { icon: "percent", title: "10% OFF na primeira compra", text: "Independentemente do valor da compra." },
-      { icon: "truck", title: "10% de desconto no frete", text: "Nas compras a partir de R$ 299,00." },
-      { icon: "bag", title: "Sacola especial de brinde", text: "Nas compras acima de R$ 299,00." },
-      { icon: "gift", title: "Garrafinha exclusiva de brinde", text: "Nas compras acima de R$ 399,00." }
-    ],
+    benefits: [],
     featured: { eyebrow: "LANÇAMENTO", title: "Chegou a nova coleção", link: "Ver todas as peças →" },
     banner: {
       eyebrow: "POR QUE FASE TEEN",
@@ -104,7 +99,7 @@ const faseTeen: StoreConfig = {
     newsletter: { eyebrow: "FAÇA PARTE", title: "Seja a primeira a saber dos lançamentos." },
     footer: { tagline: "Moda teen feminina com qualidade para acompanhar cada fase." },
     checkout: {
-      intro: "Preencha seus dados. Ao continuar, o pedido será enviado para o WhatsApp da Fase Teen para confirmação de estoque, entrega e pagamento."
+      intro: "Confira seus dados e escolha como pagar. Se escolher o WhatsApp, combine o pagamento com a loja na conversa."
     },
     whatsappGreeting: "Olá! Vim pelo site da Fase Teen e gostaria de atendimento."
   },
@@ -114,8 +109,8 @@ const faseTeen: StoreConfig = {
       title: "Trocas, devoluções e envio",
       paragraphs: [
         "PRAZO DE ENVIO: os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. Pedidos com pré-venda são postados em até 7 dias úteis. O prazo de entrega da transportadora começa a contar a partir da postagem e aparece no cálculo do frete.",
-        "TROCA POR TAMANHO: você pode trocar a peça por outro tamanho do mesmo modelo em até 7 dias corridos após o recebimento, conforme a disponibilidade em estoque. A peça deve voltar sem uso, sem lavagem e com a etiqueta. O frete para enviar a peça e para receber o novo tamanho é por conta da cliente. Para acertar de primeira, cada peça tem uma tabela de medidas na página do produto: confira antes de comprar e, em caso de dúvida, fale com a gente pelo WhatsApp.",
-        "DIREITO DE DESISTÊNCIA: como toda compra pela internet (art. 49 do Código de Defesa do Consumidor), você pode desistir da compra em até 7 dias corridos após o recebimento. A peça deve voltar sem uso, sem lavagem e com a etiqueta. O frete de devolução é por conta da cliente. Depois que recebermos e conferirmos a peça, devolvemos o valor pago pela mesma forma de pagamento.",
+        "TROCA POR TAMANHO: você pode trocar a peça por outro tamanho do mesmo modelo em até 7 dias corridos após o recebimento, conforme a disponibilidade em estoque. A peça deve voltar sem uso, sem lavagem e com a etiqueta. O frete para enviar a peça e para receber o novo tamanho é por conta da cliente. Essa troca é opcional e não limita o direito de desistência.",
+        "DIREITO DE DESISTÊNCIA: nas compras pela internet, você pode desistir em até 7 dias corridos após receber o pedido. A Fase Teen cobre o frete de devolução e restitui o valor integral da compra, incluindo o frete original.",
         "DEFEITO DE FABRICAÇÃO: se a peça chegar com defeito, avise-nos pelo WhatsApp em até 90 dias após o recebimento, com fotos. Nesse caso, a Fase Teen paga o frete e faz a troca pela mesma peça ou devolve o valor pago.",
         "Para desistência ou defeito, entre em contato pelo WhatsApp informando o número do pedido."
       ]
@@ -125,12 +120,12 @@ const faseTeen: StoreConfig = {
       paragraphs: ["Separamos as dúvidas mais comuns. Se a sua não estiver aqui, é só chamar a gente no WhatsApp."],
       faq: [
         { q: "Qual o prazo de envio?", a: "Os pedidos são postados em até 3 dias úteis após a confirmação do pagamento. Pedidos com pré-venda são postados em até 7 dias úteis. O prazo de entrega da transportadora aparece quando você calcula o frete no carrinho." },
-        { q: "Quais as formas de pagamento?", a: "Você pode pagar no site com Pix (com preço menor) ou cartão de crédito. As opções de parcelamento aparecem ao finalizar a compra. Se preferir, também dá para finalizar pelo WhatsApp e combinar o pagamento com a gente." },
+        { q: "Quais as formas de pagamento?", a: "Você pode pagar no site com Pix ou cartão de crédito. As opções de parcelamento aparecem ao finalizar a compra. Se preferir, também dá para finalizar pelo WhatsApp e combinar o pagamento com a gente." },
         { q: "Tem desconto no frete?", a: "Quando há uma promoção ativa, o carrinho mostra o desconto no frete e quanto falta para atingir o valor mínimo." },
-        { q: "Como escolho o tamanho certo?", a: "Cada peça tem uma tabela de medidas na página do produto. Compare com as medidas de uma roupa que já sirva bem. Ficou na dúvida? Chame a gente no WhatsApp antes de comprar." },
+        { q: "Como escolho o tamanho certo?", a: "Na página do produto, consulte a tabela de medidas quando disponível. Compare com as medidas de uma roupa que já sirva bem. Ficou na dúvida? Chame a gente no WhatsApp antes de comprar." },
         { q: "Posso trocar se o tamanho não servir?", a: "Pode. A troca por outro tamanho do mesmo modelo pode ser pedida em até 7 dias após o recebimento, conforme o estoque. A peça deve voltar sem uso, sem lavagem e com a etiqueta, e o frete da troca é por conta da cliente." },
         { q: "E se eu me arrepender da compra?", a: "Você pode desistir em até 7 dias após o recebimento, como em toda compra pela internet. A peça volta sem uso e com etiqueta, e devolvemos o valor pago pela mesma forma de pagamento. Veja os detalhes em Trocas, devoluções e envio." },
-        { q: "Como acompanho meu pedido?", a: "Clique em Meu pedido, no menu do site, e digite o número do pedido e o e-mail ou telefone usado na compra. Também mandamos o link de acompanhamento pelo WhatsApp a cada etapa." },
+        { q: "Como acompanho meu pedido?", a: "Abra Meu pedido no menu. Use o número do pedido com o e-mail ou telefone da compra. Você também pode buscar pelo CPF e e-mail usados na compra." },
         { q: "Onde uso meu cupom de desconto?", a: "No carrinho, no campo de cupom, antes de finalizar o pedido. O desconto vale sobre os produtos, não sobre o frete." }
       ]
     },
@@ -138,9 +133,11 @@ const faseTeen: StoreConfig = {
       title: "Política de privacidade",
       paragraphs: [
         "Esta página explica quais dados a Fase Teen coleta no site, para que usa e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (LGPD).",
-        "DADOS QUE COLETAMOS: nome, WhatsApp, e-mail e endereço de entrega informados no pedido, além dos itens comprados. Quando você preenche nome e WhatsApp no checkout, guardamos o carrinho para poder te ajudar caso a compra não seja concluída. Se você pedir para ser avisada quando um tamanho chegar, guardamos seu nome e WhatsApp para esse aviso. Se assinar a newsletter, guardamos seu e-mail. Nas avaliações, seu nome, comentário e fotos ficam públicos na página do produto depois de aprovados.",
+        "DADOS QUE COLETAMOS: nome, CPF, WhatsApp, e-mail e endereço de entrega informados no pedido, além dos itens comprados. Quando você preenche nome e WhatsApp no checkout, guardamos o carrinho para poder te ajudar caso a compra não seja concluída. Se você pedir para ser avisada quando um tamanho chegar, guardamos seu nome e WhatsApp para esse aviso. Se assinar a newsletter, guardamos seu e-mail. Nas avaliações, seu nome, comentário e fotos ficam públicos na página do produto depois de aprovados.",
         "PARA QUE USAMOS: processar, entregar e acompanhar pedidos, falar com você sobre a compra pelo WhatsApp, enviar avisos que você pediu e, se você assinou, novidades e promoções por e-mail. Não vendemos seus dados.",
-        "COM QUEM COMPARTILHAMOS: só com quem precisa para a compra acontecer: Asaas ou Mercado Pago (pagamento), Melhor Envio e transportadoras (entrega), Brevo (envio da newsletter) e Vercel (hospedagem do site). Os dados do cartão são digitados diretamente no serviço de pagamento; a Fase Teen não tem acesso ao número do cartão.",
+        "COM QUEM COMPARTILHAMOS: só com quem precisa para a compra acontecer: Asaas ou Mercado Pago (pagamento), Melhor Envio e transportadoras (entrega), Brevo (e-mails sobre pedidos e newsletter) e Vercel (hospedagem do site). Os dados do cartão são digitados diretamente no serviço de pagamento; a Fase Teen não tem acesso ao número do cartão.",
+        "LOCALIZAÇÃO: com sua permissão, enviamos as coordenadas à Geoapify para estimar o CEP e calcular o frete. Você também pode digitar o CEP.",
+        "PUBLICIDADE: se você aceitar os cookies opcionais, o Pixel da Meta compartilha eventos de navegação e compra com a Meta para medir anúncios. Você pode alterar sua escolha em Preferências de cookies no rodapé.",
         "ESTATÍSTICAS DO SITE: contamos visitas, cliques e de onde as visitas vêm (por exemplo, Instagram ou Google) apenas em números totais, sem identificar quem visitou. Carrinho e favoritos ficam guardados no seu próprio navegador.",
         "SEUS DIREITOS: você pode pedir para ver, corrigir ou apagar seus dados a qualquer momento pelo nosso WhatsApp. Para sair da newsletter, use o link de descadastro no final de qualquer e-mail. Dados de pedidos podem ser mantidos pelo tempo exigido por lei para fins fiscais."
       ]

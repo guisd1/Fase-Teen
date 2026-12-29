@@ -1,5 +1,6 @@
 "use client";
 
+import { storeBenefits } from "@/lib/store-benefits";
 import { useEffect, useMemo, useState } from "react";
 import type { Product } from "@/db/products";
 import { EMPTY_HOME_IMAGES, type HomeImages } from "@/lib/home-images";
@@ -45,7 +46,7 @@ function HeroSlides({ images, alt, intervalSeconds }: { images: string[]; alt: s
 }
 
 const PRICE_RANGES = [
-  { key: "", label: "Qualquer preço", min: 0, max: Infinity },
+  { key: "", label: "Preço no cartão", min: 0, max: Infinity },
   { key: "ate150", label: "Até R$ 150", min: 0, max: 150 },
   { key: "150a250", label: "R$ 150 a R$ 250", min: 150, max: 250 },
   { key: "250a350", label: "R$ 250 a R$ 350", min: 250, max: 350 },
@@ -130,7 +131,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
     if (category !== "Todos") r = r.filter(p => p.category === category);
     if (selectedSize) r = r.filter(p => p.sizes.length > 0 && (color ? [color] : p.colors.length ? p.colors : [""]).some(option => variantStock(p, selectedSize, option) > 0));
     if (color) r = r.filter(p => p.colors.includes(color));
-    if (price) r = r.filter(p => p.price >= range.min && p.price < range.max);
+    if (price) r = r.filter(p => (range.min === 0 || p.price > range.min) && p.price <= range.max);
     if (onlyFavorites) r = r.filter(p => favorites.includes(p.id));
     const q = search.trim().toLowerCase();
     if (q) r = r.filter(p => `${p.name} ${p.category} ${p.reference ?? ""} ${p.colors.join(" ")}`.toLowerCase().includes(q));
@@ -175,12 +176,14 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
       </div>
     </section>
   );
-  const benefits = (
+  const { cards, hasGifts } = launchesFirst ? storeBenefits(promotions, products) : { cards: t.benefits, hasGifts: false };
+  const benefits = cards.length > 0 && (
     <section className="benefits" aria-label={t.benefitsTitle ?? "Benefícios"}>
       {t.benefitsTitle && <h2>{t.benefitsTitle}</h2>}
-      {t.benefits.map(b => (
-        <div key={b.title}><span><Icon name={b.icon} /></span><div><strong>{b.title}</strong><small>{b.text}</small></div></div>
+      {cards.map((b, i) => (
+        <div key={b.title + i}><span><Icon name={b.icon} /></span><div><strong>{b.title}</strong><small>{b.text}</small></div></div>
       ))}
+      {hasGifts && <p className="gift-terms">Um brinde por pedido, enquanto houver estoque. Para definir a faixa, usamos o preço das peças no Pix antes dos cupons, mesmo se você pagar com cartão.</p>}
     </section>
   );
   const launches = (
@@ -271,7 +274,7 @@ export default function Home({ images = EMPTY_HOME_IMAGES, photos = [], welcome 
                   {colors.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               )}
-              <select aria-label="Preço" value={price} onChange={e => setPrice(e.target.value)}>
+              <select aria-label="Preço de cartão" value={price} onChange={e => setPrice(e.target.value)}>
                 {PRICE_RANGES.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
               </select>
               {anyFilter && <button type="button" className="text-link clear-filters" onClick={clearFilters}>Limpar filtros</button>}

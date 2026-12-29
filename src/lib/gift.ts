@@ -13,6 +13,10 @@ export function giftTier(gifts: GiftPromotion[], subtotal: number) {
 export function orderGift<T extends GiftProduct>(gifts: GiftPromotion[], subtotal: number, products: T[], paid: StockLine[]) {
   const promotion = giftTier(gifts, subtotal);
   if (!promotion || !paid.length) return null;
+  return availableGift(promotion, products, paid);
+}
+
+export function availableGift<T extends GiftProduct>(promotion: GiftPromotion, products: T[], paid: StockLine[] = []) {
   const product = products.find(p => p.id === promotion.productId);
   if (!product) return null;
   const colors = product.colors.length ? product.colors : [""];

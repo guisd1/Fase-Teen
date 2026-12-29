@@ -114,7 +114,7 @@ export async function adminSummary(): Promise<Summary> {
     week: period(weekStart),
     month: period(monthStart),
     pending,
-    toShip: all.filter(o => o.status === "preparacao").length,
+    toShip: all.filter(o => o.status === "preparacao" && o.paidAt && o.paymentStatus === "approved").length,
     topProducts: [...byProduct.values()].sort((a, b) => b.qty - a.qty).slice(0, 5),
     lowStock: lowStock(items)
   };

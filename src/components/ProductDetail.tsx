@@ -234,7 +234,7 @@ export default function ProductDetail({ product: initial, reviewSummary, childre
             {returnDays > 0 && (
               <li><Icon name="swap" /> <span>Troca de tamanho em até {returnDays} dias após receber. <Link href="/institucional/trocas">Ver política de troca</Link></span></li>
             )}
-            {promotions.shippingDiscount && <li><Icon name="truck" /> <span>{String(promotions.shippingDiscount.percent).replace(".", ",")}% de desconto no frete em compras a partir de {money(promotions.shippingDiscount.minSubtotal)}</span></li>}
+            {promotions.shippingDiscount && <li><Icon name="truck" /> <span>{String(promotions.shippingDiscount.percent).replace(".", ",")}% de desconto no frete a partir de {money(promotions.shippingDiscount.minSubtotal)} em peças, pelo preço de cartão após cupons.</span></li>}
             {onlinePayments && (
               <li><Icon name="lock" /> <span>Pagamento seguro por Pix ou cartão{installments > 1 ? ` em até ${installments}x de ${money(product.price / installments)} sem juros` : ""}. <Link href="/institucional/perguntas">Formas de pagamento</Link></span></li>
             )}

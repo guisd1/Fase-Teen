@@ -1,0 +1,33 @@
+require("tsx/cjs");
+const assert = require("node:assert/strict");
+const { storeBenefits, giftOffers } = require("../src/lib/store-benefits");
+const { orderGift } = require("../src/lib/gift");
+const { DEFAULT_PROMOTIONS } = require("../src/lib/promotions");
+const { productJsonLd } = require("../src/lib/structured-data");
+const store = require("../src/stores/fase-teen").default;
+const products = [1, 2].map(id => ({id, name: "Brinde " + id, colors: [], images: [], price: 10, sizes: [{size:"U",stock:1}]}));
+const gifts = [{productId:2,minSubtotal:399},{productId:1,minSubtotal:299}];
+const paid = [{productId:3,qty:1,color:"",size:"U"}];
+assert.equal(storeBenefits(DEFAULT_PROMOTIONS, products).cards.length,0);
+const promo = {...DEFAULT_PROMOTIONS,gifts,firstVisitCoupon:{active:true,type:"percent",value:15},shippingDiscount:{percent:8,minSubtotal:350}};
+const cards = storeBenefits(promo,products).cards;
+assert.equal(cards.length,4);
+assert.match(cards[0].title,/15%/);
+assert.match(cards[1].title,/8%/);
+assert.match(cards[2].text,/398,99/);
+for(const [value,id] of [[298.99,undefined],[299,1],[398.99,1],[399,2]]) {
+  assert.equal(orderGift(gifts,value,products,paid)?.productId,id);
+}
+assert.equal(giftOffers(gifts,products,[{...paid[0],productId:1}]).length,1);
+const product=products[1];
+const offer=()=>productJsonLd(product,{total:0},[],store).offers;
+assert.equal(offer().hasMerchantReturnPolicy.returnFees,"https://schema.org/FreeReturn");
+assert.match(offer().availability,/InStock$/);
+product.sizes[0].preorder=true;
+assert.match(offer().availability,/PreOrder$/);
+assert.equal(giftOffers(gifts,products).length,1);
+assert.match(giftOffers(gifts,products)[0].range,/398,99/);
+product.sizes[0].stock=0;
+assert.match(offer().availability,/OutOfStock$/);
+assert.equal(orderGift(gifts,399,products,paid),null);
+console.log("OK: promoções, limites, estoque, pré-venda e dados estruturados");

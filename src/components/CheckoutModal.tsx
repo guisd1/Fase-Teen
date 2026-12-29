@@ -118,7 +118,7 @@ function orderMessage(store: StoreConfig, cart: Cart, data: FormData, order: Reg
   const freight = order?.freight ?? cart.freight ?? 0;
   const delivery = cart.deliveryMode === "pickup" || !s
     ? "Retirada na loja física — frete R$ 0,00"
-    : `${s.company}${s.service ? ` • ${s.service}` : ""} — ${money(freight)}${s.deliveryTime ? ` — prazo estimado: ${s.deliveryTime} dias úteis` : ""}`;
+    : `${s.company}${s.service ? ` • ${s.service}` : ""} — ${money(freight)}${s.deliveryTime ? ` — prazo estimado: ${s.deliveryTime} dias úteis após a postagem` : ""}`;
   const addressLines = cart.deliveryMode === "pickup" ? [] : [
     `*Endereço:* ${data.address}, ${data.number}`,
     `*Complemento:* ${data.complement || "Não informado"}`,
@@ -437,7 +437,7 @@ export default function CheckoutModal({ store, cart, onlinePayments, onClose, on
                   <b>{money(cart.pixTotal)}</b>
                 </button>
                 <button type="button" role="radio" aria-checked={method === "card"} className={`pay-option ${method === "card" ? "active" : ""}`} onClick={() => setMethod("card")}>
-                  <span><strong>Cartão de crédito</strong>{cardInstallments > 1 && <em>em até {cardInstallments}x sem acréscimo</em>}</span>
+                  <span><strong>Cartão de crédito</strong>{cardInstallments > 1 && <em>em até {cardInstallments}x de {money(cart.total / cardInstallments)} sem juros</em>}</span>
                   <b>{money(cart.total)}</b>
                 </button>
                 <button type="button" role="radio" aria-checked={method === "whatsapp"} className={`pay-option ${method === "whatsapp" ? "active" : ""}`} onClick={() => setMethod("whatsapp")}>

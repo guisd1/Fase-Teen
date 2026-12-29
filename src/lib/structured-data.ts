@@ -9,7 +9,9 @@ import type { Review, ReviewSummary } from "@/db/reviews";
 import type { StoreConfig } from "@/stores";
 
 export function productJsonLd(product: Product, summary: ReviewSummary, reviews: Review[], store: StoreConfig) {
-  const inStock = product.sizes.length === 0 || product.sizes.some(s => availableSizeStock(s) > 0);
+  const available = product.sizes.filter(s => availableSizeStock(s) > 0);
+  const availability = !product.sizes.length || available.some(s => !s.preorder)
+    ? "InStock" : available.length ? "PreOrder" : "OutOfStock";
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -25,7 +27,7 @@ export function productJsonLd(product: Product, summary: ReviewSummary, reviews:
       priceCurrency: "BRL",
       // Preço do site (cartão); o Pix, mais barato, fica na página.
       price: product.price.toFixed(2),
-      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      availability: `https://schema.org/${availability}`,
       itemCondition: "https://schema.org/NewCondition",
       // Desistência (art. 49 do CDC): devolução pelo correio, frete de volta pago pela cliente.
       ...(store.commerce.returnDays && {
@@ -35,7 +37,7 @@ export function productJsonLd(product: Product, summary: ReviewSummary, reviews:
           returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
           merchantReturnDays: store.commerce.returnDays,
           returnMethod: "https://schema.org/ReturnByMail",
-          returnFees: "https://schema.org/ReturnFeesCustomerResponsibility"
+          returnFees: store.id === "fase-teen" ? "https://schema.org/FreeReturn" : "https://schema.org/ReturnFeesCustomerResponsibility"
         }
       })
     },

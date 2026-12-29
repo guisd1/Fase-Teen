@@ -15,7 +15,7 @@ export default function TrackOrderPage() {
       <p>Consulte com o número do pedido ou receba os links de acompanhamento por e-mail usando o CPF da compra.</p>
       <OrderLookup />
       <p className="order-lookup-help">
-        Não encontrou o número do pedido? Ele está na mensagem de confirmação. Se precisar, <a href={whatsappUrl(store)} target="_blank" rel="noopener">fale com a gente no WhatsApp</a>.
+        Não encontrou o número do pedido? Busque pelo CPF e pelo e-mail da compra. Se precisar, <a href={whatsappUrl(store)} target="_blank" rel="noopener">fale com a gente no WhatsApp</a>.
       </p>
     </main>
   );
