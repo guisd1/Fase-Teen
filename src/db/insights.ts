@@ -10,7 +10,7 @@ import { getSavedFees } from "./settings";
 import { todayBR } from "./stats";
 import type { PaymentFees } from "@/lib/pricing";
 
-export const CONFIRMED = new Set(["preparacao", "enviado", "entregue"]);
+import { isPaidSale, salesTotal, soldItems } from "./paid-sales";
 
 const dayOf = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -90,10 +90,10 @@ export async function adminSummary(): Promise<Summary> {
   const back = (days: number) => { const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
   const weekStart = back(6), monthStart = `${today.slice(0, 8)}01`, last30 = back(29);
 
-  const confirmed = all.filter(o => CONFIRMED.has(o.status));
+  const confirmed = all.filter(isPaidSale);
   const period = (from: string): PeriodSummary => {
     const list = confirmed.filter(o => dayOf(o.createdAt) >= from);
-    const revenue = round(list.reduce((s, o) => s + o.total, 0));
+    const revenue = salesTotal(list);
     let profit = 0, missingCost = false;
     for (const o of list) { const p = orderProfit(o, costs, fees); profit += p.profit; missingCost ||= p.missingCost; }
     return { orders: list.length, revenue, ticket: list.length ? round(revenue / list.length) : 0, profit: round(profit), missingCost };
@@ -101,10 +101,10 @@ export async function adminSummary(): Promise<Summary> {
 
   const byProduct = new Map<number, { productId: number; name: string; reference: string | null; qty: number; revenue: number }>();
   for (const o of confirmed.filter(o => dayOf(o.createdAt) >= last30)) {
-    for (const i of o.items) {
+    for (const { item: i, revenue } of soldItems(o)) {
       const t = byProduct.get(i.productId) ?? { productId: i.productId, name: i.name, reference: i.reference ?? null, qty: 0, revenue: 0 };
       t.qty += i.qty;
-      t.revenue = round(t.revenue + i.qty * i.price);
+      t.revenue = round(t.revenue + revenue);
       byProduct.set(i.productId, t);
     }
   }
@@ -166,7 +166,7 @@ export async function adminCustomers(): Promise<Customer[]> {
     c.email = o.customerEmail || c.email;
     c.allOrders += 1;
     c.lastOrder = o.createdAt;
-    if (CONFIRMED.has(o.status)) { c.orders += 1; c.spent = round(c.spent + o.total); }
+    if (isPaidSale(o)) { c.orders += 1; c.spent = round(c.spent + o.total); }
     map.set(key, c);
   }
   return [...map.values()];

@@ -21,8 +21,8 @@ const COLUMNS = [
   { key: "shares", label: "Compartilhado", hint: "Quantas vezes alguém usou o botão Compartilhar produto e enviou ou copiou o link. Se a pessoa cancelar antes de enviar, não conta." },
   { key: "linkOpens", label: "Aberto por link", hint: "Visitas que começaram direto na página do produto, vindas de fora do site: um link recebido no WhatsApp, no Instagram, num post ou achado no Google. Quem entrou pela página inicial e navegou até o produto não conta aqui." },
   { key: "adOpens", label: "Por anúncio", hint: "Das visitas que chegaram direto no produto, quantas vieram de um anúncio (tráfego pago). Só funciona se o anúncio tiver os parâmetros de URL configurados (utm_medium=paid) ou for do Google Ads." },
-  { key: "sold", label: "Vendidos", hint: "Quantidade de peças em pedidos confirmados: em preparação, enviados ou entregues. Pedidos aguardando confirmação ou cancelados não entram. Vale também para pedidos antigos." },
-  { key: "revenue", label: "Faturado", hint: "Soma do valor das peças vendidas nos pedidos confirmados, pelo preço cobrado na compra. Não inclui o frete." },
+  { key: "sold", label: "Vendidos", hint: "Peças vendidas em pedidos pagos e aprovados em preparação, enviados ou entregues. Brindes não entram." },
+  { key: "revenue", label: "Faturado", hint: "Valor das peças após o rateio dos descontos de cupom e pagamento, sem frete." },
   { key: "profit", label: "Lucro", hint: "Lucro estimado das peças vendidas: o valor que entrou (com os descontos de cupom e do Pix), menos a taxa de pagamento estimada, menos a parte do frete paga pela loja, menos o custo da peça cadastrado no produto. Aparece um traço quando o produto não tem custo cadastrado." }
 ] as const;
 
@@ -45,7 +45,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const query = await searchParams;
   const period = PERIODS.find(p => p.key === query.periodo) ?? PERIODS[2];
   const sort: SortKey = COLUMNS.some(c => c.key === query.ordem) ? (query.ordem as SortKey) : "views";
-  const [report, traffic, daily] = await Promise.all([
+  const [{ rows: report, revenue }, traffic, daily] = await Promise.all([
     adminProductReport(fromDay(period.days)),
     adminTrafficReport(fromDay(period.days)),
     adminDailyStats(fromDay(period.days))
@@ -75,7 +75,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         daily={daily}
         cards={COLUMNS.filter(c => !MONEY.includes(c.key)).map(c => ({ key: c.key, label: c.label, hint: c.hint, value: fmt(c.key, total(c.key)) }))}
         extraCards={[
-          { key: "revenue", label: "Faturado", hint: COLUMNS.find(c => c.key === "revenue")!.hint + " Por ser um valor em reais, não entra no gráfico (as linhas são quantidades).", value: money(total("revenue")) },
+          { key: "revenue", label: "Faturado", hint: "Total dos pedidos criados no período com pagamento aprovado e registrado, em preparação, enviados ou entregues. Inclui o frete cobrado e já desconta cupons e descontos de pagamento. A tabela por produto exclui o frete.", value: money(revenue) },
           { key: "profit", label: "Lucro estimado", hint: COLUMNS.find(c => c.key === "profit")!.hint, value: money(total("profit")) },
           { key: "conversion", label: "Visualização → carrinho", hint: CONVERSION_HINT, value: pct(total("carts"), total("views")) }
         ]}
@@ -125,7 +125,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               <th>Origem</th>
               <th>Campanha</th>
               <th>Visitas <InfoTip label="Visitas" text="Quantas visitas começaram por esta origem. Cada visita conta uma vez, não importa quantas páginas a pessoa abriu." /></th>
-              <th>Pedidos <InfoTip label="Pedidos" text="Pedidos confirmados (em preparação, enviados ou entregues) de quem chegou por esta origem. Vale a última origem da cliente nos 30 dias antes da compra: se ela viu o anúncio e voltou depois digitando o site, o pedido conta para o anúncio." /></th>
+              <th>Pedidos <InfoTip label="Pedidos" text="Pedidos pagos e aprovados (em preparação, enviados ou entregues) de quem chegou por esta origem. Vale a última origem da cliente nos 30 dias antes da compra: se ela viu o anúncio e voltou depois digitando o site, o pedido conta para o anúncio." /></th>
               <th>Valor <InfoTip label="Valor" text="Soma do total desses pedidos, com frete." /></th>
               <th>Visita → pedido <InfoTip label="Visita → pedido" text="De cada 100 visitas desta origem, quantas viraram pedido confirmado. Compare anúncios entre si: o que traz mais pedidos por visita é o que vale mais o investimento." /></th>
             </tr>

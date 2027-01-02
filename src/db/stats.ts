@@ -1,4 +1,5 @@
-import { and, gte, inArray, sql } from "drizzle-orm";
+import { paidSaleFilter, salesTotal, soldItems } from "./paid-sales";
+import { and, gte, sql } from "drizzle-orm";
 import { getDb, hasDatabase } from "./client";
 import { orders, productStats, products, trafficStats } from "./schema";
 import { costMap, itemProfits } from "./insights";
@@ -46,8 +47,8 @@ export interface ProductReportRow {
 }
 
 /** Relatório por produto desde `fromDay` (AAAA-MM-DD, horário de Brasília) ou de todo o período. */
-export async function adminProductReport(fromDay: string | null): Promise<ProductReportRow[]> {
-  if (!hasDatabase()) return [];
+export async function adminProductReport(fromDay: string | null){
+  if (!hasDatabase()) return { rows: [] as ProductReportRow[], revenue: 0 };
   const db = getDb();
   const [items, stats, confirmed, costs, fees] = await Promise.all([
     db.select({ id: products.id, name: products.name, reference: products.reference, images: products.images, active: products.active }).from(products),
@@ -63,8 +64,7 @@ export async function adminProductReport(fromDay: string | null): Promise<Produc
       .where(fromDay ? gte(productStats.day, fromDay) : undefined)
       .groupBy(productStats.productId),
     db.select().from(orders).where(and(
-      inArray(orders.status, ["preparacao", "enviado", "entregue"]),
-      sql`coalesce(${orders.paymentStatus}, '') <> 'refunded'`,
+      paidSaleFilter(),
       fromDay ? gte(orders.createdAt, new Date(`${fromDay}T00:00:00-03:00`)) : undefined
     )),
     costMap(),
@@ -82,10 +82,10 @@ export async function adminProductReport(fromDay: string | null): Promise<Produc
   const byId = new Map(stats.map(s => [s.productId, s]));
   const sales = new Map<number, { sold: number; revenue: number; name: string; reference: string | null }>();
   for (const o of confirmed) {
-    for (const i of o.items) {
+    for (const { item: i, revenue } of soldItems(o)) {
       const s = sales.get(i.productId) ?? { sold: 0, revenue: 0, name: i.name, reference: i.reference ?? null };
       s.sold += i.qty;
-      s.revenue += i.qty * i.price;
+      s.revenue += revenue;
       sales.set(i.productId, s);
     }
   }
@@ -96,7 +96,7 @@ export async function adminProductReport(fromDay: string | null): Promise<Produc
     views: 0, clicks: 0, carts: 0, shares: 0, linkOpens: 0, adOpens: 0,
     sold: s.sold, revenue: Math.round(s.revenue * 100) / 100, profit: profits.has(id) ? profits.get(id)! : null
   }));
-  return [...items.map(p => ({
+  const rows: ProductReportRow[] = [...items.map(p => ({
     id: p.id,
     name: p.name,
     reference: p.reference,
@@ -112,6 +112,7 @@ export async function adminProductReport(fromDay: string | null): Promise<Produc
     revenue: Math.round((sales.get(p.id)?.revenue ?? 0) * 100) / 100,
     profit: profits.has(p.id) ? profits.get(p.id)! : (sales.has(p.id) ? null : 0)
   })), ...deleted];
+  return { rows, revenue: salesTotal(confirmed) };
 }
 
 // ---- Origem das visitas (tráfego pago, Instagram, Google...) ----
@@ -154,8 +155,7 @@ export async function adminTrafficReport(fromDay: string | null): Promise<Traffi
       orders: sql<number>`count(*)::int`,
       revenue: sql<number>`coalesce(sum(${orders.total}), 0)::float`
     }).from(orders).where(and(
-      inArray(orders.status, ["preparacao", "enviado", "entregue"]),
-      sql`coalesce(${orders.paymentStatus}, '') <> 'refunded'`,
+      paidSaleFilter(),
       fromDay ? gte(orders.createdAt, new Date(`${fromDay}T00:00:00-03:00`)) : undefined
     )).groupBy(orders.source, orders.campaign)
   ]);
@@ -205,8 +205,7 @@ export async function adminDailyStats(fromDay: string | null): Promise<DailyStat
       .where(fromDay ? gte(productStats.day, fromDay) : undefined)
       .groupBy(productStats.day),
     db.select({ createdAt: orders.createdAt, items: orders.items }).from(orders).where(and(
-      inArray(orders.status, ["preparacao", "enviado", "entregue"]),
-      sql`coalesce(${orders.paymentStatus}, '') <> 'refunded'`,
+      paidSaleFilter(),
       fromDay ? gte(orders.createdAt, new Date(`${fromDay}T00:00:00-03:00`)) : undefined
     ))
   ]);
@@ -214,7 +213,7 @@ export async function adminDailyStats(fromDay: string | null): Promise<DailyStat
   const soldByDay = new Map<string, number>();
   for (const o of confirmed) {
     const d = dayOf(o.createdAt);
-    soldByDay.set(d, (soldByDay.get(d) ?? 0) + o.items.reduce((n, i) => n + i.qty, 0));
+    soldByDay.set(d, (soldByDay.get(d) ?? 0) + o.items.reduce((n, i) => n + (i.giftOriginalPrice == null && i.price > 0 ? i.qty : 0), 0));
   }
   const byDay = new Map(stats.map(s => [s.day, s]));
   // "Tudo": começa no primeiro dia com algum número.
